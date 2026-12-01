@@ -836,6 +836,74 @@ public partial class @CommunicationUI: IInputActionCollection2, IDisposable
                     ""isPartOfComposite"": false
                 }
             ]
+        },
+        {
+            ""name"": ""Explanation"",
+            ""id"": ""0cf90a6e-d01e-45b6-b7dc-ce9e0264a893"",
+            ""actions"": [
+                {
+                    ""name"": ""Submit"",
+                    ""type"": ""Button"",
+                    ""id"": ""d0804dbc-715c-41fe-9273-d6dbcf8f8aac"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""After"",
+                    ""type"": ""Button"",
+                    ""id"": ""718f4e92-65a8-4e95-bf15-0e28477f0692"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""Previous"",
+                    ""type"": ""Button"",
+                    ""id"": ""d33be92b-bce5-4512-987b-35de63e4f6bd"",
+                    ""expectedControlType"": ""Button"",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                }
+            ],
+            ""bindings"": [
+                {
+                    ""name"": """",
+                    ""id"": ""384696c1-a6b1-4f8f-8c5c-baf62da3b1bd"",
+                    ""path"": ""<Gamepad>/buttonWest"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Submit"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""b0bf74d1-347e-4826-9c9d-478d38f9830c"",
+                    ""path"": ""<Gamepad>/rightShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""After"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""d4c2cf47-3e80-4ec7-b812-5a62c052fa8d"",
+                    ""path"": ""<Gamepad>/leftShoulder"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""Previous"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                }
+            ]
         }
     ],
     ""controlSchemes"": []
@@ -889,6 +957,11 @@ public partial class @CommunicationUI: IInputActionCollection2, IDisposable
         // Gimmick Explanation
         m_GimmickExplanation = asset.FindActionMap("Gimmick Explanation", throwIfNotFound: true);
         m_GimmickExplanation_Submit = m_GimmickExplanation.FindAction("Submit", throwIfNotFound: true);
+        // Explanation
+        m_Explanation = asset.FindActionMap("Explanation", throwIfNotFound: true);
+        m_Explanation_Submit = m_Explanation.FindAction("Submit", throwIfNotFound: true);
+        m_Explanation_After = m_Explanation.FindAction("After", throwIfNotFound: true);
+        m_Explanation_Previous = m_Explanation.FindAction("Previous", throwIfNotFound: true);
     }
 
     public void Dispose()
@@ -1558,6 +1631,68 @@ public partial class @CommunicationUI: IInputActionCollection2, IDisposable
         }
     }
     public GimmickExplanationActions @GimmickExplanation => new GimmickExplanationActions(this);
+
+    // Explanation
+    private readonly InputActionMap m_Explanation;
+    private List<IExplanationActions> m_ExplanationActionsCallbackInterfaces = new List<IExplanationActions>();
+    private readonly InputAction m_Explanation_Submit;
+    private readonly InputAction m_Explanation_After;
+    private readonly InputAction m_Explanation_Previous;
+    public struct ExplanationActions
+    {
+        private @CommunicationUI m_Wrapper;
+        public ExplanationActions(@CommunicationUI wrapper) { m_Wrapper = wrapper; }
+        public InputAction @Submit => m_Wrapper.m_Explanation_Submit;
+        public InputAction @After => m_Wrapper.m_Explanation_After;
+        public InputAction @Previous => m_Wrapper.m_Explanation_Previous;
+        public InputActionMap Get() { return m_Wrapper.m_Explanation; }
+        public void Enable() { Get().Enable(); }
+        public void Disable() { Get().Disable(); }
+        public bool enabled => Get().enabled;
+        public static implicit operator InputActionMap(ExplanationActions set) { return set.Get(); }
+        public void AddCallbacks(IExplanationActions instance)
+        {
+            if (instance == null || m_Wrapper.m_ExplanationActionsCallbackInterfaces.Contains(instance)) return;
+            m_Wrapper.m_ExplanationActionsCallbackInterfaces.Add(instance);
+            @Submit.started += instance.OnSubmit;
+            @Submit.performed += instance.OnSubmit;
+            @Submit.canceled += instance.OnSubmit;
+            @After.started += instance.OnAfter;
+            @After.performed += instance.OnAfter;
+            @After.canceled += instance.OnAfter;
+            @Previous.started += instance.OnPrevious;
+            @Previous.performed += instance.OnPrevious;
+            @Previous.canceled += instance.OnPrevious;
+        }
+
+        private void UnregisterCallbacks(IExplanationActions instance)
+        {
+            @Submit.started -= instance.OnSubmit;
+            @Submit.performed -= instance.OnSubmit;
+            @Submit.canceled -= instance.OnSubmit;
+            @After.started -= instance.OnAfter;
+            @After.performed -= instance.OnAfter;
+            @After.canceled -= instance.OnAfter;
+            @Previous.started -= instance.OnPrevious;
+            @Previous.performed -= instance.OnPrevious;
+            @Previous.canceled -= instance.OnPrevious;
+        }
+
+        public void RemoveCallbacks(IExplanationActions instance)
+        {
+            if (m_Wrapper.m_ExplanationActionsCallbackInterfaces.Remove(instance))
+                UnregisterCallbacks(instance);
+        }
+
+        public void SetCallbacks(IExplanationActions instance)
+        {
+            foreach (var item in m_Wrapper.m_ExplanationActionsCallbackInterfaces)
+                UnregisterCallbacks(item);
+            m_Wrapper.m_ExplanationActionsCallbackInterfaces.Clear();
+            AddCallbacks(instance);
+        }
+    }
+    public ExplanationActions @Explanation => new ExplanationActions(this);
     public interface IUIActions
     {
         void OnMove(InputAction.CallbackContext context);
@@ -1616,5 +1751,11 @@ public partial class @CommunicationUI: IInputActionCollection2, IDisposable
     public interface IGimmickExplanationActions
     {
         void OnSubmit(InputAction.CallbackContext context);
+    }
+    public interface IExplanationActions
+    {
+        void OnSubmit(InputAction.CallbackContext context);
+        void OnAfter(InputAction.CallbackContext context);
+        void OnPrevious(InputAction.CallbackContext context);
     }
 }
