@@ -1,4 +1,5 @@
 using UnityEngine;
+using static UnityEngine.Rendering.DebugUI;
 
 public class VideoAreaTrigger : MonoBehaviour
 {
@@ -17,6 +18,8 @@ public class VideoAreaTrigger : MonoBehaviour
 
     private CommunicationUI controls;
 
+    private Animator animator;
+
     int count = 0;
 
     private void Start()
@@ -25,6 +28,7 @@ public class VideoAreaTrigger : MonoBehaviour
         if (guidePanelObject != null) guidePanelObject.SetActive(false);
 
         controls = new CommunicationUI();
+        animator = guidePanelObject.GetComponent<Animator>();
 
         count = 0;  
 
@@ -95,8 +99,11 @@ public class VideoAreaTrigger : MonoBehaviour
        { 
             hasExplanation = true;
 
+
             // ƒpƒlƒ‹‚ð•\Ž¦
             if (guidePanelObject != null) guidePanelObject.SetActive(true);
+
+           // animator.SetBool("pushStart",true);
         }
 
 

@@ -29,7 +29,7 @@ public class Explanation : MonoBehaviour
     [SerializeField] private TMP_Text pageLabelTMP;
 
     [Header("メディア参照")]
-    [SerializeField] private Image previewImage;
+    /*[SerializeField] private Image previewImage;*/
     [SerializeField] private VideoPlayer videoPlayer;
 
     [Header("ページデータ一覧")]
@@ -157,12 +157,12 @@ public class Explanation : MonoBehaviour
                 ? data.pageLabel
                 : $"{currentPageIndex + 1}/{pages.Length}";
         }
-
+        /*
         // 画像更新
         if (previewImage != null && data.previewSprite != null)
         {
             previewImage.sprite = data.previewSprite;
-        }
+        }*/
 
         // 動画更新
         if (videoPlayer != null && data.previewVideo != null)

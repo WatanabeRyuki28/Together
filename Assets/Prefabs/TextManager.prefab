@@ -1,0 +1,81 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &3946322648841340218
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6016281579190788980}
+  - component: {fileID: 1410845273263001112}
+  m_Layer: 0
+  m_Name: TextManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6016281579190788980
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3946322648841340218}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 17.037075, y: 15.530424, z: -30.603865}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1410845273263001112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3946322648841340218}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac3bff8762edde843ad121e8f90ba19c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  titleRuby: {fileID: 0}
+  descriptionRuby: {fileID: 0}
+  pageLabelTMP: {fileID: 0}
+  videoPlayer: {fileID: 0}
+  pages:
+  - titleText: "<r=\u3044\u3069\u3046>\u79FB\u52D5\uFF06</r>\u30B8\u30E3\u30F3\u30D7"
+    titleFontSize: 75
+    descriptionText: "\u30B3\u30F3\u30C8\u30ED\u30FC\u30E9\u30FC\u306E\u30B9\u30C6\u30A3\u30C3\u30AF\u3092<r=\u3055\u3086\u3046>\u5DE6\u53F3</r>\u306B<r=\u305F\u304A>\u5012</r>\u3059\u3068\u3001\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC\u304C<r=\u3088\u3053>\u6A2A</r>\u306B<r=\u3044\u3069\u3046>\u79FB\u52D5</r>\u3057\u307E\u3059\u3002\r\n
+      A\u30DC\u30BF\u30F3\u3092<r=\u304A>\u62BC</r>\u3059\u3068\u3001\u30AD\u30E3\u30E9\u30AF\u30BF\u30FC\u304C\u30B8\u30E3\u30F3\u30D7\u3057\u307E\u3059\u3002\r\n"
+    fixedLineHeight: 0
+    pageLabel: 
+    previewSprite: {fileID: 0}
+    previewVideo: {fileID: 32900000, guid: a1f678634e412e04e931f50a00d41814, type: 3}
+  - titleText: "\u30DC\u30BF\u30F3\uFF06\u30B7\u30E3\u30C3\u30BF\u30FC"
+    titleFontSize: 60
+    descriptionText: "\u30DC\u30BF\u30F3\u3092<r=\u304A>\u62BC</r>\u3059\u3068\u30B7\u30E3\u30C3\u30BF\u30FC\u304C<r=\u3072>\u958B</r>\u304D\u307E\u3059\u3002\r\n<r=\u306F\u3053>\u7BB1</r>\u3092\u30DC\u30BF\u30F3\u306E<r=\u3046\u3048>\u4E0A</r>\u306B<r=\u304A>\u7F6E</r>\u3044\u3066\u3082\u30B7\u30E3\u30C3\u30BF\u30FC\u3092<r=\u3072>\u958B</r>\u3051\u3089\u308C\u307E\u3059\u3002\r\n"
+    fixedLineHeight: 0
+    pageLabel: 
+    previewSprite: {fileID: 0}
+    previewVideo: {fileID: 32900000, guid: 41718e015b7696b45841478edccb2a9e, type: 3}
+  - titleText: "<r=\u304F\u3055>\u8349</r>\u306E<r=\u304B\u3079>\u58C1</r>\r\n"
+    titleFontSize: 70
+    descriptionText: "<r=\u304F\u3055>\u8349</r>\u306E<r=\u304B\u3079>\u58C1</r>\u306F\u3001<r=\u307B\u306E\u304A>\u708E</r>\u30AD\u30E3\u30E9\u306E\u3053\u3046\u3052\u304D\u3067\u306E\u307F\u3053\u308F\u305B\u307E\u3059\u3002\r\n<r=\u307F\u305A>\u6C34</r>\u30AD\u30E3\u30E9\u306E\u3053\u3046\u3052\u304D\u3067\u306F\u3053\u308F\u305B\u306A\u3044\u3002\r\n<r=\u307B\u306E\u304A>\u708E</r>\u306E\u30AD\u30E3\u30E9\u304C<r=\u304F\u3055>\u8349</r>\u306E<r=\u304B\u3079>\u58C1</r>\u306B\u3075\u308C\u305F<r=\u3070\u3042\u3044>\u5834\u5408</r>\u3082\u3001<r=\u3058\u304B\u3093>\u6642\u9593</r>\u304C\u305F\u3064\u3068<r=\u3082>\u71C3</r>\u3048\u3066\u3053\u308F\u308C\u307E\u3059\u3002\r\n"
+    fixedLineHeight: 0
+    pageLabel: 
+    previewSprite: {fileID: 0}
+    previewVideo: {fileID: 32900000, guid: c9b937f55dab2974c8ebbb2327f94567, type: 3}
+  - titleText: "<r=\u307B\u306E\u304A>\u708E</r>\u306E<r=\u304B\u3079>\u58C1</r>"
+    titleFontSize: 70
+    descriptionText: "<r=\u3082>\u71C3</r>\u3048\u3066\u3044\u308B<r=\u304B\u3079>\u58C1</r>\u306F\u3001<r=\u307F\u305A>\u6C34</r>\u30AD\u30E3\u30E9\u306E\u3053\u3046\u3052\u304D\u3067\u306E\u307F\u3053\u308F\u305B\u307E\u3059\u3002\r\n<r=\u307B\u306E\u304A>\u708E</r>\u306E\u30AD\u30E3\u30E9\u3067\u306E\u3053\u3046\u3052\u304D\u3067\u306F\u3053\u308F\u305B\u306A\u3044\u3002\r\n"
+    fixedLineHeight: 0
+    pageLabel: 
+    previewSprite: {fileID: 0}
+    previewVideo: {fileID: 32900000, guid: a4fc2d708dcc3444792499528f5d5e35, type: 3}
+  loopPages: 1
