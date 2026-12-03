@@ -6,6 +6,7 @@ public class PushableBox : MonoBehaviour
 {
     private const float MinMoveSpeedThreshold = 0.2f;
     private const float FloatMoveSpeed = 5.0f;
+    private const float MinTopSurfaceNormalY = 0.5f;
 
     [Header("状態の設定")]
     [SerializeField] private StatusCondition currentStatus = StatusCondition.Normal;
@@ -16,6 +17,10 @@ public class PushableBox : MonoBehaviour
     [SerializeField] private float floatAmplitude = 0.1f;
     [Tooltip("ぷかぷか揺れる速さ（周期）")]
     [SerializeField] private float floatFrequency = 3.0f;
+
+    [Header("動く床との連携・慣性設定")]
+    [Tooltip("床から離れたときに水平慣性を残す倍率 (1.0 = そのまま維持)")]
+    [SerializeField] private float exitInertiaMultiplier = 1.0f;
 
     [Header("リスポーン設定")]
     [SerializeField] private Vector3 respawnPosition;
@@ -32,6 +37,7 @@ public class PushableBox : MonoBehaviour
     private float defaultGravityScale;
     private float buoyantBaseY;
     private Vector2 previousPosition;
+    private BoilerGimmick standingPlatform;
 
     public Vector2 CurrentVelocity { get; private set; }
 
@@ -95,9 +101,12 @@ public class PushableBox : MonoBehaviour
     private void HandlePushSound()
     {
         if (pushSound == null) return;
-        float currentHorizontalSpeed = Mathf.Abs(rb.velocity.x);
 
-        if (currentHorizontalSpeed > MinMoveSpeedThreshold)
+        // 動く床に乗っている場合は床の横速度を引いた「相対的な滑り・押し速度」で判定する
+        float platformVx = standingPlatform != null ? standingPlatform.CurrentPlatformVelocity.x : 0f;
+        float relativeHorizontalSpeed = Mathf.Abs(rb.velocity.x - platformVx);
+
+        if (relativeHorizontalSpeed > MinMoveSpeedThreshold)
         {
             if (!audioSource.isPlaying)
             {
@@ -152,6 +161,7 @@ public class PushableBox : MonoBehaviour
 
         rb.velocity = Vector2.zero;
         rb.simulated = false;
+        standingPlatform = null;
         CurrentVelocity = Vector2.zero;
         previousPosition = rb.position;
 
@@ -167,6 +177,7 @@ public class PushableBox : MonoBehaviour
         rb.gravityScale = defaultGravityScale;
         rb.simulated = true;
         rb.velocity = Vector2.zero;
+        standingPlatform = null;
 
         previousPosition = rb.position;
         CurrentVelocity = Vector2.zero;
@@ -196,6 +207,43 @@ public class PushableBox : MonoBehaviour
     public void AddBuoyantBaseY(float amount)
     {
         buoyantBaseY += amount;
+    }
+
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        TryUpdateStandingPlatform(collision);
+    }
+
+    private void OnCollisionStay2D(Collision2D collision)
+    {
+        TryUpdateStandingPlatform(collision);
+    }
+
+    private void OnCollisionExit2D(Collision2D collision)
+    {
+        BoilerGimmick gimmick = collision.gameObject.GetComponentInParent<BoilerGimmick>();
+        if (gimmick != null && gimmick == standingPlatform)
+        {
+            // 床から離れたときに慣性を調整して残す
+            rb.velocity = new Vector2(rb.velocity.x * exitInertiaMultiplier, rb.velocity.y);
+            standingPlatform = null;
+        }
+    }
+
+    private void TryUpdateStandingPlatform(Collision2D collision)
+    {
+        BoilerGimmick gimmick = collision.gameObject.GetComponentInParent<BoilerGimmick>();
+        if (gimmick == null || gimmick.MovingPlatform == null) return;
+        if (collision.transform != gimmick.MovingPlatform && !collision.transform.IsChildOf(gimmick.MovingPlatform)) return;
+
+        foreach (ContactPoint2D contact in collision.contacts)
+        {
+            if (contact.normal.y >= MinTopSurfaceNormalY)
+            {
+                standingPlatform = gimmick;
+                return;
+            }
+        }
     }
 
     // 水エリアのトリガーから完全に出たとき
