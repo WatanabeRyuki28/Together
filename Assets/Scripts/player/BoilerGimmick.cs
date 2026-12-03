@@ -13,6 +13,10 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         Snake   // 複数ウェイポイントをたどるスネーク移動
     }
 
+    private const float MinTopSurfaceNormalY = 0.5f;
+    private const float BoxVelocitySnapThreshold = 0.05f;
+    private const float WaypointArriveThreshold = 0.001f;
+
     [Header("チャージ設定")]
     [Tooltip("1秒あたりのチャージ量 (0.25 = 25%)")]
     [SerializeField] private float chargeRate = 0.25f;
@@ -25,7 +29,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
     [SerializeField] private PlatformMoveMode moveMode = PlatformMoveMode.Linear;
     [Tooltip("1秒あたりの床の移動速度")]
     [SerializeField] private float moveSpeed = 3f;
-    [Tooltip("床に乗った箱に水平速度（慣性）を伝える倍率")]
+    [Tooltip("床に乗った箱へ与える水平速度（慣性）の倍率")]
     [SerializeField] private float carryInertiaMultiplier = 1.0f;
 
     [Header("Linearモード用（スタート〜エンド）")]
@@ -169,7 +173,6 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
     {
         if (ridingBoxes.Count == 0) return;
 
-        // 無効化された箱や破棄された箱を掃除しつつ、床の移動と慣性を反映
         List<PushableBox> toRemove = null;
 
         foreach (PushableBox box in ridingBoxes)
@@ -184,17 +187,17 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
             Rigidbody2D boxRb = box.GetComponent<Rigidbody2D>();
             if (boxRb == null || !boxRb.simulated) continue;
 
-            // 床の変位分を箱に追従させる
-            Vector2 nextPos = boxRb.position + (Vector2)deltaWorld;
-            boxRb.MovePosition(nextPos);
-
-            // PushableBox 側でも水平慣性を保てるよう、床の水平速度を反映
-            if (Mathf.Abs(CurrentPlatformVelocity.x) > 0.001f)
+            // 床の変位分を箱に追従させる（押した慣性・速度は boxRb.velocity に残す）
+            if (deltaWorld.sqrMagnitude > 0.000001f)
             {
-                boxRb.velocity = new Vector2(
-                    CurrentPlatformVelocity.x * carryInertiaMultiplier,
-                    boxRb.velocity.y
-                );
+                boxRb.MovePosition(boxRb.position + (Vector2)deltaWorld);
+            }
+
+            // 箱がほぼ静止しているときだけ床の水平速度を乗せ、押されているときの速度や慣性は妨げない
+            float targetPlatformVx = CurrentPlatformVelocity.x * carryInertiaMultiplier;
+            if (Mathf.Abs(targetPlatformVx) > 0.001f && Mathf.Abs(boxRb.velocity.x) < BoxVelocitySnapThreshold)
+            {
+                boxRb.velocity = new Vector2(targetPlatformVx, boxRb.velocity.y);
             }
         }
 
@@ -243,14 +246,14 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         }
     }
 
-    // ※ movingPlatform 側のコライダーから呼び出すか、同一オブジェクトにトリガーがある場合に反応
     private void OnCollisionEnter2D(Collision2D collision)
     {
-        PushableBox box = collision.collider.GetComponent<PushableBox>();
-        if (box != null)
-        {
-            ridingBoxes.Add(box);
-        }
+        TryAddRidingBoxFromTop(collision);
+    }
+
+    private void OnCollisionStay2D(Collision2D collision)
+    {
+        TryAddRidingBoxFromTop(collision);
     }
 
     private void OnCollisionExit2D(Collision2D collision)
@@ -259,6 +262,21 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         if (box != null)
         {
             ridingBoxes.Remove(box);
+        }
+    }
+
+    private void TryAddRidingBoxFromTop(Collision2D collision)
+    {
+        PushableBox box = collision.collider.GetComponent<PushableBox>();
+        if (box == null) return;
+
+        foreach (ContactPoint2D contact in collision.contacts)
+        {
+            if (contact.normal.y >= MinTopSurfaceNormalY)
+            {
+                ridingBoxes.Add(box);
+                return;
+            }
         }
     }
 
@@ -301,7 +319,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
                 moveSpeed * Time.fixedDeltaTime
             );
 
-            if (Vector3.Distance(movingPlatform.localPosition, targetPos) < 0.001f)
+            if (Vector3.Distance(movingPlatform.localPosition, targetPos) < WaypointArriveThreshold)
             {
                 if (currentWaypointIndex < waypoints.Count - 1)
                 {
@@ -322,7 +340,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
                 moveSpeed * Time.fixedDeltaTime
             );
 
-            if (Vector3.Distance(movingPlatform.localPosition, targetPos) < 0.001f && currentWaypointIndex > 0)
+            if (Vector3.Distance(movingPlatform.localPosition, targetPos) < WaypointArriveThreshold && currentWaypointIndex > 0)
             {
                 currentWaypointIndex--;
             }
