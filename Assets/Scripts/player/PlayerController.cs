@@ -263,7 +263,7 @@ public class PlayerController : MonoBehaviour
                 }
             }
 
-            if (videoExplanation != null)
+            /*if (videoExplanation != null)
             {
                 bool gimmick = controls != null && controls.GimmickExplanation.Submit.triggered;
 
@@ -292,7 +292,7 @@ public class PlayerController : MonoBehaviour
                         controls.GimmickExplanation.Disable();
                     }
                 }
-            }
+            }*/
         }
 
         Vector2 velForAnimAndSound = rb != null ? rb.velocity : Vector2.zero;

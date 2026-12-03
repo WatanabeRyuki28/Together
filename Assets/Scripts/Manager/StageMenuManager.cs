@@ -22,10 +22,11 @@ public class StageMenuManager : MonoBehaviour
     [Header("1枚目: メインメニューパネル設定")]
     [SerializeField] private GameObject firstmenuPanel;
     [SerializeField] private RectTransform firstMenuCursor; // 第1メニューのカーソル画像
+    [SerializeField] private RectTransform ExplanationTransform; // 「ギミック説明」ボタンの座標
     [SerializeField] private RectTransform exitButtonTransform;  // 「退出する」ボタンの座標
     [SerializeField] private RectTransform retryButtonTransform; // 「リトライ」ボタンの座標
     [SerializeField] private RectTransform closeButtonTransform; // 「閉じる」ボタンの座標
-    private int currentFirstIndex = 0; // 0: 退出する, 1: リトライ, 2: 閉じる
+    private int currentFirstIndex = 1; // 0: ギミック説明, 1: 退出する, 2: リトライ, 3: 閉じる
 
     [Header("2枚目: 確認パネル設定")]
     [SerializeField] private GameObject confirmationPanel;
@@ -93,6 +94,12 @@ public class StageMenuManager : MonoBehaviour
 
     [SerializeField] public GameObject Mask;
 
+    [SerializeField]  GameObject ExplanationPanel;
+
+    public bool m_Explanation_flag;
+
+    private bool justClosedExplanation = false;
+
 
 
     [SerializeField] private Animator circleAnimator; // 円アニメーションを制御するAnimator
@@ -117,6 +124,7 @@ public class StageMenuManager : MonoBehaviour
         controls.Player.Enable();
         controls.SecondMenu.Disable();
         controls.FinalMenu.Disable();
+        controls.Explanation.Disable();
     }
 
     private void OnDisable()
@@ -125,6 +133,7 @@ public class StageMenuManager : MonoBehaviour
         controls.Player.Disable();
         controls.SecondMenu.Disable();
         controls.FinalMenu.Disable();
+        controls.Explanation.Disable();
     }
 
     private void Start()
@@ -138,6 +147,7 @@ public class StageMenuManager : MonoBehaviour
 
         InitializeStageStarDisplay();
 
+        ExplanationPanel.SetActive(false);
 
 
         if (isRetry)
@@ -182,7 +192,7 @@ public class StageMenuManager : MonoBehaviour
 
     private void Update()
     {
-
+        if (m_Explanation_flag) return;
 
         if (InputSystem.GetDevice<Gamepad>() != null && Gamepad.current.startButton.wasPressedThisFrame)
         {
@@ -229,6 +239,13 @@ public class StageMenuManager : MonoBehaviour
         {
             isNavigating = false;
         }
+
+        if (justClosedExplanation)
+        {
+            justClosedExplanation = false;
+            return;
+        }
+
         // 決定ボタン（Aボタン）
         if (controls.SecondMenu.Submit.triggered)
         {
@@ -252,7 +269,7 @@ public class StageMenuManager : MonoBehaviour
                 currentFirstIndex--;
             }
             // 右移動
-            else if (direction > 0.5f && currentFirstIndex < 2)
+            else if (direction > 0.5f && currentFirstIndex < 3)
             {
                 currentFirstIndex++;
             }
@@ -279,15 +296,22 @@ public class StageMenuManager : MonoBehaviour
         {
             if (currentFirstIndex == 0)
             {
-                OpenConfirmation(); // 「退出する」
+                m_Explanation_flag = true;
+                OpenExplanation();
+                
+                Debug.Log("ギミック説明が選択されました");
             }
             else if (currentFirstIndex == 1)
+            {
+                OpenConfirmation(); // 「退出する」
+            }
+            else if (currentFirstIndex == 2)
             {
                 Debug.Log("リトライボタンが決定されました");
                 controls.SecondMenu.Disable();
                 PressRetryByClick();
             }
-            else
+            else if (currentFirstIndex == 3)
             {
                 ToggleMenu(); // 「閉じる」
             }
@@ -325,7 +349,7 @@ public class StageMenuManager : MonoBehaviour
 
             UpdateRetryStatusUI();
 
-            currentFirstIndex = 0;
+            currentFirstIndex = 1;
             UpdateCursorPositions();
         }
         else
@@ -366,6 +390,40 @@ public class StageMenuManager : MonoBehaviour
         UpdateCursorPositions();
     }
 
+    public void OpenExplanation()
+    {
+        if (ExplanationPanel == null) return;
+
+        if (m_Explanation_flag)
+        {
+            ExplanationPanel.SetActive(true);
+            if (firstMenuCursor != null) firstMenuCursor.gameObject.SetActive(false);
+
+            controls.SecondMenu.Disable();
+            controls.Explanation.Enable();
+        }
+        else
+        {
+            CloseExplanation();
+        }
+    }
+
+    public void CloseExplanation()
+    {
+        m_Explanation_flag = false;
+        justClosedExplanation = true;
+
+        if (ExplanationPanel != null)
+        {
+            ExplanationPanel.SetActive(false);
+        }
+
+        controls.Explanation.Disable();
+        controls.SecondMenu.Enable();
+
+        UpdateCursorPositions();
+    }
+
     // カーソル位置の更新処理（エラーの起きていた古い変数をすべて排除）
     private void UpdateCursorPositions()
     {
@@ -378,8 +436,10 @@ public class StageMenuManager : MonoBehaviour
 
                 // currentFirstIndex に応じて対象ボタンのTransformを切り替え
                 RectTransform targetButton = exitButtonTransform;
-                if (currentFirstIndex == 1) targetButton = retryButtonTransform;
-                else if (currentFirstIndex == 2) targetButton = closeButtonTransform;
+                if (currentFirstIndex == 0) targetButton = ExplanationTransform;
+                else if (currentFirstIndex == 1) targetButton = exitButtonTransform;
+                else if (currentFirstIndex == 2) targetButton = retryButtonTransform;
+                else if (currentFirstIndex == 3) targetButton = closeButtonTransform;
 
                 if (targetButton != null)
                 {
@@ -672,7 +732,7 @@ public class StageMenuManager : MonoBehaviour
         controls.SecondMenu.Enable();
         //controls.FinalMenu.Disable();
 
-        currentFirstIndex = 0;
+        currentFirstIndex = 1;
         UpdateCursorPositions();
 
         if (NetworkManager.Instance != null)

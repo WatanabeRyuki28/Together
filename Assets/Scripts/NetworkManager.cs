@@ -4,9 +4,7 @@ using System;
 using System.Threading.Tasks;
 using UnityEngine.SceneManagement;
 using System.IO;
-using static UnityEditor.PlayerSettings;
-using static UnityEditor.Rendering.FilterWindow;
-using Unity.Netcode;
+
 
 public class NetworkManager : MonoBehaviour
 {
