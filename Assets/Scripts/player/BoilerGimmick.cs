@@ -1,6 +1,9 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public class BoilerGimmick : MonoBehaviour, IInteractable
 {
@@ -22,6 +25,8 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
     [SerializeField] private PlatformMoveMode moveMode = PlatformMoveMode.Linear;
     [Tooltip("1秒あたりの床の移動速度")]
     [SerializeField] private float moveSpeed = 3f;
+    [Tooltip("床に乗った箱に水平速度（慣性）を伝える倍率")]
+    [SerializeField] private float carryInertiaMultiplier = 1.0f;
 
     [Header("Linearモード用（スタート〜エンド）")]
     [SerializeField] private Vector3 startPosition;
@@ -50,6 +55,21 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
 
     private int currentWaypointIndex = 0;
 
+    private Vector3 previousPlatformWorldPos;
+    private readonly HashSet<PushableBox> ridingBoxes = new HashSet<PushableBox>();
+
+    /// <summary>
+    /// PushableBox と同じ方式で算出した、床の現在の実効移動速度（ワールド単位/秒）
+    /// </summary>
+    public Vector2 CurrentPlatformVelocity { get; private set; }
+
+    public Transform MovingPlatform => movingPlatform;
+    public PlatformMoveMode MoveMode => moveMode;
+    public Vector3 StartPosition { get => startPosition; set => startPosition = value; }
+    public Vector3 EndPosition { get => endPosition; set => endPosition = value; }
+    public List<Vector3> Waypoints => waypoints;
+    public bool LoopToStart => loopToStart;
+
     private void Start()
     {
         if (movingPlatform != null)
@@ -65,7 +85,11 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
                 movingPlatform.localPosition = waypoints[0];
                 currentWaypointIndex = Mathf.Min(1, waypoints.Count - 1);
             }
+
+            previousPlatformWorldPos = movingPlatform.position;
         }
+
+        CurrentPlatformVelocity = Vector2.zero;
 
         if (boilerAnimator == null)
         {
@@ -109,9 +133,78 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
 
         bool hasCharge = currentCharge > 0f;
 
-        UpdatePlatform(hasCharge);
         UpdateGaugeUI();
         UpdateAnimatorState(hasCharge);
+    }
+
+    private void FixedUpdate()
+    {
+        if (movingPlatform == null)
+        {
+            CurrentPlatformVelocity = Vector2.zero;
+            return;
+        }
+
+        bool hasCharge = currentCharge > 0f;
+        UpdatePlatform(hasCharge);
+
+        Vector3 currentPlatformWorldPos = movingPlatform.position;
+        Vector3 deltaWorld = currentPlatformWorldPos - previousPlatformWorldPos;
+
+        if (Time.fixedDeltaTime > 0f)
+        {
+            CurrentPlatformVelocity = (Vector2)(deltaWorld / Time.fixedDeltaTime);
+        }
+        else
+        {
+            CurrentPlatformVelocity = Vector2.zero;
+        }
+
+        previousPlatformWorldPos = currentPlatformWorldPos;
+
+        CarryRidingBoxes(deltaWorld);
+    }
+
+    private void CarryRidingBoxes(Vector3 deltaWorld)
+    {
+        if (ridingBoxes.Count == 0) return;
+
+        // 無効化された箱や破棄された箱を掃除しつつ、床の移動と慣性を反映
+        List<PushableBox> toRemove = null;
+
+        foreach (PushableBox box in ridingBoxes)
+        {
+            if (box == null)
+            {
+                toRemove ??= new List<PushableBox>();
+                toRemove.Add(box);
+                continue;
+            }
+
+            Rigidbody2D boxRb = box.GetComponent<Rigidbody2D>();
+            if (boxRb == null || !boxRb.simulated) continue;
+
+            // 床の変位分を箱に追従させる
+            Vector2 nextPos = boxRb.position + (Vector2)deltaWorld;
+            boxRb.MovePosition(nextPos);
+
+            // PushableBox 側でも水平慣性を保てるよう、床の水平速度を反映
+            if (Mathf.Abs(CurrentPlatformVelocity.x) > 0.001f)
+            {
+                boxRb.velocity = new Vector2(
+                    CurrentPlatformVelocity.x * carryInertiaMultiplier,
+                    boxRb.velocity.y
+                );
+            }
+        }
+
+        if (toRemove != null)
+        {
+            foreach (PushableBox box in toRemove)
+            {
+                ridingBoxes.Remove(box);
+            }
+        }
     }
 
     public void OnInteract(ElementType type)
@@ -150,6 +243,25 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         }
     }
 
+    // ※ movingPlatform 側のコライダーから呼び出すか、同一オブジェクトにトリガーがある場合に反応
+    private void OnCollisionEnter2D(Collision2D collision)
+    {
+        PushableBox box = collision.collider.GetComponent<PushableBox>();
+        if (box != null)
+        {
+            ridingBoxes.Add(box);
+        }
+    }
+
+    private void OnCollisionExit2D(Collision2D collision)
+    {
+        PushableBox box = collision.collider.GetComponent<PushableBox>();
+        if (box != null)
+        {
+            ridingBoxes.Remove(box);
+        }
+    }
+
     private void UpdatePlatform(bool hasCharge)
     {
         if (movingPlatform == null) return;
@@ -172,7 +284,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         movingPlatform.localPosition = Vector3.MoveTowards(
             movingPlatform.localPosition,
             targetPosition,
-            moveSpeed * Time.deltaTime
+            moveSpeed * Time.fixedDeltaTime
         );
     }
 
@@ -186,7 +298,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
             movingPlatform.localPosition = Vector3.MoveTowards(
                 movingPlatform.localPosition,
                 targetPos,
-                moveSpeed * Time.deltaTime
+                moveSpeed * Time.fixedDeltaTime
             );
 
             if (Vector3.Distance(movingPlatform.localPosition, targetPos) < 0.001f)
@@ -207,7 +319,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
             movingPlatform.localPosition = Vector3.MoveTowards(
                 movingPlatform.localPosition,
                 targetPos,
-                moveSpeed * Time.deltaTime
+                moveSpeed * Time.fixedDeltaTime
             );
 
             if (Vector3.Distance(movingPlatform.localPosition, targetPos) < 0.001f && currentWaypointIndex > 0)
@@ -243,17 +355,22 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         Debug.Log("チャージが開始されました！");
     }
 
+    public Transform GetSpaceRoot()
+    {
+        if (movingPlatform == null) return transform;
+        return movingPlatform.parent != null ? movingPlatform.parent : transform;
+    }
+
     private void OnDrawGizmosSelected()
     {
         if (movingPlatform == null) return;
 
-        // movingPlatform の localPosition と同じ基準座標系（親がいなければ自身の Transform）
-        Transform spaceRoot = movingPlatform.parent != null ? movingPlatform.parent : transform;
-        const float pointRadius = 0.2f;
+        Transform spaceRoot = GetSpaceRoot();
+        const float sphereRadius = 0.22f;
+        const float cubeSize = 0.14f;
 
         if (moveMode == PlatformMoveMode.Linear)
         {
-            // 再生前かつ startPosition が未初期化なら、現在の床位置を始点として扱う
             Vector3 localStart = Application.isPlaying ? startPosition : movingPlatform.localPosition;
             Vector3 worldStart = spaceRoot.TransformPoint(localStart);
             Vector3 worldEnd = spaceRoot.TransformPoint(endPosition);
@@ -261,11 +378,16 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
             Gizmos.color = Color.cyan;
             Gizmos.DrawLine(worldStart, worldEnd);
 
-            Gizmos.color = Color.green;
-            Gizmos.DrawWireSphere(worldStart, pointRadius);
+            DrawCoordinateMarker(worldStart, Color.green, sphereRadius, cubeSize);
+            DrawCoordinateMarker(worldEnd, Color.yellow, sphereRadius, cubeSize);
 
-            Gizmos.color = Color.yellow;
-            Gizmos.DrawWireSphere(worldEnd, pointRadius);
+#if UNITY_EDITOR
+            Handles.color = Color.green;
+            Handles.Label(worldStart + Vector3.up * 0.35f, $"Start ({localStart:F1})");
+
+            Handles.color = Color.yellow;
+            Handles.Label(worldEnd + Vector3.up * 0.35f, $"End ({endPosition:F1})");
+#endif
         }
         else if (moveMode == PlatformMoveMode.Snake)
         {
@@ -273,22 +395,34 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
 
             for (int i = 0; i < waypoints.Count; i++)
             {
-                Vector3 currentWorld = spaceRoot.TransformPoint(waypoints[i]);
+                Vector3 localWp = waypoints[i];
+                Vector3 currentWorld = spaceRoot.TransformPoint(localWp);
 
-                // 開始点は緑、終点は黄、中間点はシアンで識別しやすくする
+                Color markerColor;
+                string labelText;
+
                 if (i == 0)
                 {
-                    Gizmos.color = Color.green;
+                    markerColor = Color.green;
+                    labelText = $"WP 0 [Start] ({localWp:F1})";
                 }
                 else if (i == waypoints.Count - 1)
                 {
-                    Gizmos.color = Color.yellow;
+                    markerColor = Color.yellow;
+                    labelText = $"WP {i} [End] ({localWp:F1})";
                 }
                 else
                 {
-                    Gizmos.color = Color.cyan;
+                    markerColor = Color.cyan;
+                    labelText = $"WP {i} ({localWp:F1})";
                 }
-                Gizmos.DrawWireSphere(currentWorld, pointRadius);
+
+                DrawCoordinateMarker(currentWorld, markerColor, sphereRadius, cubeSize);
+
+#if UNITY_EDITOR
+                Handles.color = markerColor;
+                Handles.Label(currentWorld + Vector3.up * 0.35f, labelText);
+#endif
 
                 if (i < waypoints.Count - 1)
                 {
@@ -307,4 +441,105 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
             }
         }
     }
+
+    private void DrawCoordinateMarker(Vector3 worldPos, Color color, float sphereRadius, float cubeSize)
+    {
+        Gizmos.color = color;
+        Gizmos.DrawWireSphere(worldPos, sphereRadius);
+        Gizmos.DrawWireCube(worldPos, Vector3.one * cubeSize);
+    }
 }
+
+#if UNITY_EDITOR
+[CustomEditor(typeof(BoilerGimmick))]
+public class BoilerGimmickEditor : Editor
+{
+    private void OnSceneGUI()
+    {
+        BoilerGimmick gimmick = (BoilerGimmick)target;
+        if (gimmick == null || gimmick.MovingPlatform == null) return;
+
+        Transform spaceRoot = gimmick.GetSpaceRoot();
+
+        if (gimmick.MoveMode == BoilerGimmick.PlatformMoveMode.Linear)
+        {
+            Vector3 localStart = Application.isPlaying
+                ? gimmick.StartPosition
+                : gimmick.MovingPlatform.localPosition;
+
+            Vector3 newLocalStart = DrawDraggableHandle(
+                gimmick,
+                spaceRoot.TransformPoint(localStart),
+                spaceRoot,
+                "Move Linear Start"
+            );
+
+            if (Vector3.Distance(localStart, newLocalStart) > 0.0001f)
+            {
+                gimmick.StartPosition = newLocalStart;
+                if (!Application.isPlaying)
+                {
+                    Undo.RecordObject(gimmick.MovingPlatform, "Move Platform To Start");
+                    gimmick.MovingPlatform.localPosition = newLocalStart;
+                    EditorUtility.SetDirty(gimmick.MovingPlatform);
+                }
+            }
+
+            Vector3 newLocalEnd = DrawDraggableHandle(
+                gimmick,
+                spaceRoot.TransformPoint(gimmick.EndPosition),
+                spaceRoot,
+                "Move Linear End"
+            );
+
+            if (Vector3.Distance(gimmick.EndPosition, newLocalEnd) > 0.0001f)
+            {
+                gimmick.EndPosition = newLocalEnd;
+            }
+        }
+        else if (gimmick.MoveMode == BoilerGimmick.PlatformMoveMode.Snake)
+        {
+            List<Vector3> wps = gimmick.Waypoints;
+            if (wps == null || wps.Count == 0) return;
+
+            for (int i = 0; i < wps.Count; i++)
+            {
+                Vector3 currentLocal = wps[i];
+                Vector3 newLocal = DrawDraggableHandle(
+                    gimmick,
+                    spaceRoot.TransformPoint(currentLocal),
+                    spaceRoot,
+                    $"Move Waypoint {i}"
+                );
+
+                if (Vector3.Distance(currentLocal, newLocal) > 0.0001f)
+                {
+                    wps[i] = newLocal;
+                    if (i == 0 && !Application.isPlaying)
+                    {
+                        Undo.RecordObject(gimmick.MovingPlatform, "Move Platform To WP 0");
+                        gimmick.MovingPlatform.localPosition = newLocal;
+                        EditorUtility.SetDirty(gimmick.MovingPlatform);
+                    }
+                }
+            }
+        }
+    }
+
+    private Vector3 DrawDraggableHandle(BoilerGimmick gimmick, Vector3 worldPos, Transform spaceRoot, string undoLabel)
+    {
+        EditorGUI.BeginChangeCheck();
+        Vector3 movedWorld = Handles.PositionHandle(worldPos, Quaternion.identity);
+
+        if (EditorGUI.EndChangeCheck())
+        {
+            Undo.RecordObject(gimmick, undoLabel);
+            Vector3 movedLocal = spaceRoot.InverseTransformPoint(movedWorld);
+            EditorUtility.SetDirty(gimmick);
+            return movedLocal;
+        }
+
+        return spaceRoot.InverseTransformPoint(worldPos);
+    }
+}
+#endif
