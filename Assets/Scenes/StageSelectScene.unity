@@ -6365,7 +6365,7 @@ PrefabInstance:
     - target: {fileID: 3535639953670660709, guid: 5f52f19b0a6387d44aa4db1116d988c5, type: 3}
       propertyPath: m_Sprite
       value: 
-      objectReference: {fileID: 21300000, guid: e7ec5c7c0c33ceb4787dab3c6324ef52, type: 3}
+      objectReference: {fileID: 21300000, guid: 51d5ad0caf2584b498a1f5b671872ddb, type: 3}
     - target: {fileID: 3535639953670660709, guid: 5f52f19b0a6387d44aa4db1116d988c5, type: 3}
       propertyPath: m_SortingOrder
       value: 1
@@ -6385,6 +6385,10 @@ PrefabInstance:
     - target: {fileID: 6452149468633875155, guid: 5f52f19b0a6387d44aa4db1116d988c5, type: 3}
       propertyPath: m_Layer
       value: 5
+      objectReference: {fileID: 0}
+    - target: {fileID: 6452149468633875155, guid: 5f52f19b0a6387d44aa4db1116d988c5, type: 3}
+      propertyPath: m_IsActive
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -7757,7 +7761,6 @@ MonoBehaviour:
   - {fileID: 1770212549}
   - {fileID: 2044400683}
   - {fileID: 1037046386}
-  - {fileID: 143903188}
   homeButton: {fileID: 952166370}
   selectionCursor: {fileID: 1353732646}
   itemIcons:
@@ -7785,7 +7788,7 @@ MonoBehaviour:
   - {fileID: 1744915910}
   lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   gestPanel: {fileID: 470376748}
-  debugUnlockAll: 1
+  debugUnlockAll: 0
   debugUnlockedStageIndex: 0
 --- !u!1001 &1895143028
 PrefabInstance:

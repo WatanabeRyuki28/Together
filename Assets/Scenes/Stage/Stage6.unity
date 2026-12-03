@@ -33495,17 +33495,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 86e98ee0f6423fe4ea1836e1fade801f, type: 3}
---- !u!114 &887991102 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 1825377750089810030, guid: 02f56202f48676340bdf0aa9ae318a60, type: 3}
-  m_PrefabInstance: {fileID: 1113877097}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5f7201a12d95ffc409449d95f23cf332, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
 --- !u!1001 &907062272
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -34042,6 +34031,11 @@ RectTransform:
 --- !u!224 &1113877101 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 8218923870842849243, guid: 02f56202f48676340bdf0aa9ae318a60, type: 3}
+  m_PrefabInstance: {fileID: 1113877097}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1113877102 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7163063438790694947, guid: 02f56202f48676340bdf0aa9ae318a60, type: 3}
   m_PrefabInstance: {fileID: 1113877097}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1126331523
@@ -35451,6 +35445,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   firstmenuPanel: {fileID: 24911473}
   firstMenuCursor: {fileID: 1113877100}
+  ExplanationTransform: {fileID: 0}
   exitButtonTransform: {fileID: 1263095463}
   retryButtonTransform: {fileID: 1113877101}
   closeButtonTransform: {fileID: 2016613366}
@@ -35471,10 +35466,12 @@ MonoBehaviour:
   stageNameText: {fileID: 931539133}
   LoadText: {fileID: 1113877098}
   isExitingScene: 0
-  exitStatusText: {fileID: 887991102}
+  exitStatusText: {fileID: 0}
   yesButton: {fileID: 0}
   retryButtonText: {fileID: 1290820754}
   Mask: {fileID: 1992857142}
+  ExplanationPanel: {fileID: 1113877102}
+  m_Explanation_flag: 0
   circleAnimator: {fileID: 1905951169}
   waitAfterClose: 1
 --- !u!4 &1871761196
