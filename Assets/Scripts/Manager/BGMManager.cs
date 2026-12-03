@@ -14,13 +14,12 @@ public class BGMManager : MonoBehaviour
     [Header("TitleBGMを鳴らすシーン名")]
     [SerializeField] private string[] titleBgmScenes = { "SecondScene", "CharacterSelectScene", "StageSelectScene" };
 
+    private string lastSceneName = "";
+
     private void Awake()
     {
-        // 🌟 重複防止処理を強化
         if (Instance != null && Instance != this)
         {
-            // すでに古いBGMManager（曲を再生中のもの）が存在する場合、
-            // 新しい方の AudioSource を即座に停止して削除する（音が重複するのを防ぐ）
             if (audioSource != null)
             {
                 audioSource.Stop();
@@ -32,47 +31,55 @@ public class BGMManager : MonoBehaviour
         Instance = this;
         DontDestroyOnLoad(gameObject);
 
+        if (audioSource == null)
+        {
+            audioSource = GetComponent<AudioSource>();
+        }
+
         SceneManager.sceneLoaded += OnSceneLoaded;
     }
 
     private void Start()
     {
-        // 最初のシーン起動時のBGM判定
-        TryPlayBGM(SceneManager.GetActiveScene().name);
+        string activeScene = SceneManager.GetActiveScene().name;
+        lastSceneName = activeScene;
+        TryPlayBGM(activeScene, forceRestart: false);
     }
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        TryPlayBGM(scene.name);
+        // 同じシーン名で重複発火するのを防ぎつつ、シーン切り替わり時は一度音を止める
+        bool isNewScene = scene.name != lastSceneName;
+        lastSceneName = scene.name;
+        TryPlayBGM(scene.name, forceRestart: isNewScene);
     }
 
-    private void TryPlayBGM(string sceneName)
+    private void TryPlayBGM(string sceneName, bool forceRestart)
     {
-        // ① タイトル・メニュー系シーンの場合 ➔ titleBgm を再生
-        // (SecondScene / CharacterSelectScene / StageSelectScene など)
         if (IsTitleBgmScene(sceneName))
         {
-            PlayClip(titleBgm);
+            PlayClip(titleBgm, forceRestart);
         }
-        // ② ゲームプレイ中・クリアシーン等の場合 ➔ gameBgm を再生
-        // (Stage1〜8 / ClearScene など)
         else
         {
-            PlayClip(gameBgm);
+            PlayClip(gameBgm, forceRestart);
         }
     }
 
-    private void PlayClip(AudioClip clip)
+    private void PlayClip(AudioClip clip, bool forceRestart)
     {
-        if (clip == null) return;
+        if (clip == null || audioSource == null) return;
 
-        // すでに同じ曲が再生中なら、曲を止めずに継続して流し続ける
-        if (audioSource.isPlaying && audioSource.clip == clip)
+        // シーンが変わったタイミングで毎回一度音を止める
+        if (forceRestart)
+        {
+            audioSource.Stop();
+        }
+        else if (audioSource.isPlaying && audioSource.clip == clip)
         {
             return;
         }
 
-        // 違う曲になった場合のみ切り替えて再生
         audioSource.clip = clip;
         audioSource.loop = true;
         audioSource.Play();
