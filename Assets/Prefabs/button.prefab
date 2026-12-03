@@ -165,7 +165,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -262,8 +262,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dc02b44a85a7d5646b7783f7c79d3455, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  targetDoorA: {fileID: 0}
-  targetDoorB: {fileID: 0}
+  targetDoors: []
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   pressedColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   normalSprite: {fileID: 0}
