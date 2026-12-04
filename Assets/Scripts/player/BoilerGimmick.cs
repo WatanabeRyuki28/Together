@@ -74,6 +74,8 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
     public List<Vector3> Waypoints => waypoints;
     public bool LoopToStart => loopToStart;
 
+    private readonly Dictionary<PushableBox, Transform> originalParents = new Dictionary<PushableBox, Transform>();
+
     private void Start()
     {
         if (movingPlatform != null)
@@ -169,6 +171,37 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         CarryRidingBoxes(deltaWorld);
     }
 
+
+    private void AttachBoxToPlatform(PushableBox box)
+    {
+        if (box == null || movingPlatform == null) return;
+        if (box.transform.parent == movingPlatform) return;
+
+        if (!originalParents.ContainsKey(box))
+        {
+            originalParents[box] = box.transform.parent;
+        }
+
+        box.transform.SetParent(movingPlatform, true);
+    }
+
+    private void DetachBoxFromPlatform(PushableBox box)
+    {
+        if (box == null) return;
+
+        if (originalParents.TryGetValue(box, out Transform parent))
+        {
+            if (box.transform.parent == movingPlatform)
+            {
+                box.transform.SetParent(parent, true);
+            }
+            originalParents.Remove(box);
+        }
+        else if (box.transform.parent == movingPlatform)
+        {
+            box.transform.SetParent(null, true);
+        }
+    }
     private void CarryRidingBoxes(Vector3 deltaWorld)
     {
         if (ridingBoxes.Count == 0) return;
@@ -187,17 +220,16 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
             Rigidbody2D boxRb = box.GetComponent<Rigidbody2D>();
             if (boxRb == null || !boxRb.simulated) continue;
 
-            // 床の変位分を箱に追従させる（押した慣性・速度は boxRb.velocity に残す）
-            if (deltaWorld.sqrMagnitude > 0.000001f)
+            if (box.CurrentStatus == StatusCondition.Wet && Mathf.Abs(deltaWorld.y) > 0.000001f)
             {
-                boxRb.MovePosition(boxRb.position + (Vector2)deltaWorld);
+                box.AddBuoyantBaseY(deltaWorld.y);
             }
 
-            // 箱がほぼ静止しているときだけ床の水平速度を乗せ、押されているときの速度や慣性は妨げない
-            float targetPlatformVx = CurrentPlatformVelocity.x * carryInertiaMultiplier;
-            if (Mathf.Abs(targetPlatformVx) > 0.001f && Mathf.Abs(boxRb.velocity.x) < BoxVelocitySnapThreshold)
+            // movingPlatform の子になっている間は親の移動に任せる
+            // （もし子になっていない場合のフォールバックとして残すなら条件分岐にする）
+            if (box.transform.parent != movingPlatform && deltaWorld.sqrMagnitude > 0.000001f)
             {
-                boxRb.velocity = new Vector2(targetPlatformVx, boxRb.velocity.y);
+                boxRb.MovePosition(boxRb.position + (Vector2)deltaWorld);
             }
         }
 
@@ -205,11 +237,30 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         {
             foreach (PushableBox box in toRemove)
             {
+                DetachBoxFromPlatform(box);
                 ridingBoxes.Remove(box);
             }
         }
     }
 
+    public void NotifyBoxCollision(Collision2D collision)
+    {
+        TryAddRidingBoxFromTop(collision);
+    }
+
+    public void NotifyBoxExit(Collision2D collision)
+    {
+        PushableBox box = collision.collider.GetComponentInParent<PushableBox>();
+        if (box != null)
+        {
+            DetachBoxFromPlatform(box);
+            bool removed = ridingBoxes.Remove(box);
+            Debug.Log($"[BoilerGimmick] 接触終了: box={box.name}, 削除={removed}, 残り={ridingBoxes.Count}");
+        }
+    }
+    
+
+    
     public void OnInteract(ElementType type)
     {
         if (type == ElementType.Fire)
@@ -258,27 +309,40 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
 
     private void OnCollisionExit2D(Collision2D collision)
     {
-        PushableBox box = collision.collider.GetComponent<PushableBox>();
+        PushableBox box = collision.collider.GetComponentInParent<PushableBox>();
         if (box != null)
         {
+            DetachBoxFromPlatform(box);
             ridingBoxes.Remove(box);
         }
     }
 
+
+
     private void TryAddRidingBoxFromTop(Collision2D collision)
     {
-        PushableBox box = collision.collider.GetComponent<PushableBox>();
+        PushableBox box = collision.collider.GetComponentInParent<PushableBox>();
         if (box == null) return;
 
         foreach (ContactPoint2D contact in collision.contacts)
         {
-            if (contact.normal.y >= MinTopSurfaceNormalY)
+            if (contact.normal.y <= -MinTopSurfaceNormalY)
             {
-                ridingBoxes.Add(box);
+                bool isNew = ridingBoxes.Add(box);
+                AttachBoxToPlatform(box);
+                if (isNew)
+                {
+                    Debug.Log($"[BoilerGimmick] 上面接触OK（親子付け）: box={box.name}, normal={contact.normal}, 合計={ridingBoxes.Count}");
+                }
                 return;
+            }
+            else
+            {
+                Debug.Log($"[BoilerGimmick] 上面以外で接触: box={box.name}, normal={contact.normal}");
             }
         }
     }
+
 
     private void UpdatePlatform(bool hasCharge)
     {
@@ -559,5 +623,9 @@ public class BoilerGimmickEditor : Editor
 
         return spaceRoot.InverseTransformPoint(worldPos);
     }
+
+    
+
+
 }
 #endif

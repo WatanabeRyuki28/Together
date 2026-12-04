@@ -297,7 +297,7 @@ MonoBehaviour:
   offsetChangeSpeed: 2
   fallThresholdY: 1.5
   minX: -10
-  maxX: 48.9
+  maxX: 58.8
   minY: 2
   maxY: 30
 --- !u!114 &184341548 stripped
@@ -5489,7 +5489,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3974107851902208916, guid: 855ff7dc2b4225b4381d46b94303ef83, type: 3}
       propertyPath: objectId
-      value: 1
+      value: 10
       objectReference: {fileID: 0}
     - target: {fileID: 7453142735077451794, guid: 855ff7dc2b4225b4381d46b94303ef83, type: 3}
       propertyPath: m_LocalPosition.x
