@@ -6386,6 +6386,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 5
       objectReference: {fileID: 0}
+    - target: {fileID: 6452149468633875155, guid: 5f52f19b0a6387d44aa4db1116d988c5, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -7785,7 +7789,7 @@ MonoBehaviour:
   - {fileID: 1744915910}
   lockedColor: {r: 0.3, g: 0.3, b: 0.3, a: 1}
   gestPanel: {fileID: 470376748}
-  debugUnlockAll: 1
+  debugUnlockAll: 0
   debugUnlockedStageIndex: 0
 --- !u!1001 &1895143028
 PrefabInstance:

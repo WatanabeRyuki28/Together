@@ -97,7 +97,6 @@ public class ObjectOnlineCommunication : MonoBehaviour
                 if (currentSceneName == "Stage1"
                         || currentSceneName == "Stage2"
                         || currentSceneName == "Stage3"
-                        || currentSceneName == "Stage4"
                         || currentSceneName == "Stage5")
                 {
                     myStartPos = new Vector3(-7f, -1.5f, 0f);

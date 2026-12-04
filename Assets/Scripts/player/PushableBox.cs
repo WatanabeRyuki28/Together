@@ -80,6 +80,7 @@ public class PushableBox : MonoBehaviour
         }
 
         // 水に濡れている（Wet）状態のときは物理更新に合わせてぷかぷかさせる
+    
         if (currentStatus == StatusCondition.Wet)
         {
             ApplyFloatingMotion();
@@ -97,6 +98,8 @@ public class PushableBox : MonoBehaviour
 
         previousPosition = currentPosition;
     }
+
+
 
     private void HandlePushSound()
     {

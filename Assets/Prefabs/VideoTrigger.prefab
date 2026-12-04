@@ -91,5 +91,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   guidePanelObject: {fileID: 0}
-  kanbanObject: {fileID: 0}
-  playOnlyOnce: 1
+  isVideo: 0
+  hasExplanation: 0
+  targetLayerFire:
+    serializedVersion: 2
+    m_Bits: 64
+  targetLayerIce:
+    serializedVersion: 2
+    m_Bits: 128
