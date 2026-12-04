@@ -201,7 +201,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 7
+  orthographic size: 8.7
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -298,7 +298,7 @@ MonoBehaviour:
   fallThresholdY: 1.5
   minX: -10
   maxX: 58.8
-  minY: 2
+  minY: 3.7
   maxY: 30
 --- !u!114 &184341548 stripped
 MonoBehaviour:

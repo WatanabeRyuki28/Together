@@ -789,7 +789,7 @@ Camera:
   far clip plane: 5000
   field of view: 5
   orthographic: 1
-  orthographic size: 7
+  orthographic size: 8.7
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -920,7 +920,7 @@ MonoBehaviour:
   fallThresholdY: 1.5
   minX: -2.5
   maxX: 43.8
-  minY: 2
+  minY: 3.7
   maxY: 30
 --- !u!1 &166221899 stripped
 GameObject:
