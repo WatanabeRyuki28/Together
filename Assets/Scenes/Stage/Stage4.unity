@@ -363,8 +363,8 @@ MonoBehaviour:
   offsetY_Down: -1
   offsetChangeSpeed: 2
   fallThresholdY: 1.5
-  minX: -10
-  maxX: 62.5
+  minX: -7
+  maxX: 53.4
   minY: 3.7
   maxY: 30
 --- !u!1001 &204118980
