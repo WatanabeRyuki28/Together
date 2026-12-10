@@ -1,6 +1,7 @@
-using Unity.VisualScripting;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
+using Unity.VisualScripting;
 
 [RequireComponent(typeof(Animator))]
 [RequireComponent(typeof(BoxCollider2D))] // 壁判定（および将来のワープ検知）に必須
@@ -25,27 +26,63 @@ public class WarpDoor : MonoBehaviour
     //[SerializeField] private AudioClip closeSound;  // 扉が閉じた時の音
     //[SerializeField] private AudioClip warpSound;   // ワープした時の音
 
+    [Header("同時押し設定")]
+    [Tooltip("2つのボタンをこの秒数以内に押すと同時押しとみなす")]
+    [SerializeField] private float simultaneousWindow = 1.0f;
+
+    [Tooltip("同時押し解除後に開いた状態を維持するか（切り替え式）")]
+    [SerializeField] private bool keepOpenAfterSimultaneousPress = true;
+
+    [Header("開閉ディレイ設定")]
+    [Tooltip("カメラ演出開始後、扉が開き始めるまでの待機時間（秒）")]
+    [SerializeField] private float openDelay = 0.8f;
+
+    [Header("カメラ演出設定（扉が開いた時・切り替え式）")]
+    [Tooltip("扉が開いたときのカメラ演出全体を有効にするか（切り替え式）")]
+    [SerializeField] private bool enableCameraEffectOnOpen = true;
+    [Tooltip("未設定の場合はシーン内の CameraFollow2D を自動検索する")]
+    [SerializeField] private CameraFollow2D cameraFollow;
+    [Tooltip("カメラフォーカス（視点移動）を有効にするか")]
+    [SerializeField] private bool useCameraFocusOnOpen = true;
+    [Tooltip("扉を映す時間（秒）")]
+    [SerializeField] private float cameraHoldDuration = 1.2f;
+    [Tooltip("カメラが扉へ移動する際のスムーズ時間")]
+    [SerializeField] private float cameraMoveSmoothTime = 0.35f;
+    [Tooltip("扉中心からのカメラ表示オフセット")]
+    [SerializeField] private Vector2 cameraFocusOffset = Vector2.zero;
+    [Tooltip("開いた時のカメラ揺れ強さ（0で揺らさない）")]
+    [SerializeField] private float openShakeMagnitude = 0.08f;
+    [Tooltip("カメラ揺れの長さ（秒）")]
+    [SerializeField] private float openShakeDuration = 0.25f;
+    [Tooltip("カメラフォーカス中にローカルプレイヤーの操作を一時停止するか")]
+    [SerializeField] private bool lockPlayerMoveDuringFocus = true;
+
     private Animator animator;
     private BoxCollider2D doorCollider; // 扉のコライダー
     private AudioSource audioSource;    // 効果音再生用
     private bool isOpen = false;
 
+    // 現在押されているスイッチと、そのスイッチが押された時刻（Time.time）
+    private readonly Dictionary<FloorSwitch, float> activeSwitchPressTimes = new Dictionary<FloorSwitch, float>();
+
+    // 同時押しが成立して「開いたまま維持」されているか
+    private bool isLatchedOpen = false;
+
     // アニメーターのパラメーター名（IsOpen）のハッシュ値
     private static readonly int IsOpenParam = Animator.StringToHash("IsOpen");
 
     // エフェクト
-    [SerializeField] DustCloudCheck dust1;
-    [SerializeField] DustCloudCheck dust2;
+    [SerializeField] private DustCloudCheck dust1;
+    [SerializeField] private DustCloudCheck dust2;
 
     [SerializeField] private GameObject shutterDie;
-    [SerializeField] private float shutterMoveDuration = 0.25f;
+    [SerializeField] private float shutterMoveDuration = 0.8f;
     [SerializeField] private float dustDelay = 0.5f;
-
-
-    
 
     private Coroutine dustCoroutine;
     private Coroutine shutterMoveCoroutine;
+    private Coroutine openDoorCoroutine;
+
     private static readonly Vector2 OpenShutterLocalPos = new Vector2(0.0f, 0.5533f);
     private static readonly Vector2 ClosedShutterLocalPos = new Vector2(0.0f, -1.14f);
 
@@ -56,54 +93,258 @@ public class WarpDoor : MonoBehaviour
         animator = GetComponent<Animator>();
         doorCollider = GetComponent<BoxCollider2D>();
         audioSource = GetComponent<AudioSource>();
-    
+
+        if (cameraFollow == null)
+        {
+            cameraFollow = FindAnyObjectByType<CameraFollow2D>();
+        }
 
         // AudioSourceの初期設定
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f; // 2Dサウンドとしてハッキリ鳴らす
 
         DustCloudCheck[] dusts = GetComponentsInChildren<DustCloudCheck>();
-
         if (dusts.Length > 0) dust1 = dusts[0];
         if (dusts.Length > 1) dust2 = dusts[1];
 
-
         // ゲーム開始時の初期化（最初は閉じているので壁にする）
         UpdateColliderState(instant: true);
-
-     
     }
 
-    // スッチから呼ばれる、扉の開閉状態を設定するメソッド
+    /// <summary>
+    /// 実行中やスクリプトからカメラ演出のON/OFFを切り替える
+    /// </summary>
+    public void SetCameraEffectEnabled(bool enabled)
+    {
+        enableCameraEffectOnOpen = enabled;
+    }
+
+    /// <summary>
+    /// 各FloorSwitchから押下状態の変化を受け取る
+    /// 指定秒数（simultaneousWindow）以内に2つ押されたら同時押し成立
+    /// </summary>
+    public void SetSwitchActive(FloorSwitch floorSwitch, bool isPressed)
+    {
+        if (floorSwitch == null) return;
+
+        // ロック中のスイッチがオフ通知を送ってきた場合は無視する
+        if (!isPressed && floorSwitch.IsLockedPressed) return;
+
+        float now = Time.time;
+
+        if (isPressed)
+        {
+            // すでに押されている状態なら重複処理しない
+            if (activeSwitchPressTimes.ContainsKey(floorSwitch)) return;
+
+            activeSwitchPressTimes[floorSwitch] = now;
+        }
+        else
+        {
+            // 押されていない状態なら削除
+            if (!activeSwitchPressTimes.Remove(floorSwitch)) return;
+        }
+
+        bool isSimultaneousPressed = false;
+
+        if (activeSwitchPressTimes.Count >= 2)
+        {
+            // 現在押されているスイッチのうち、直近で押された2つの時間差を確認
+            float latestTime = float.NegativeInfinity;
+            float secondLatestTime = float.NegativeInfinity;
+
+            foreach (float pressTime in activeSwitchPressTimes.Values)
+            {
+                if (pressTime >= latestTime)
+                {
+                    secondLatestTime = latestTime;
+                    latestTime = pressTime;
+                }
+                else if (pressTime > secondLatestTime)
+                {
+                    secondLatestTime = pressTime;
+                }
+            }
+
+            if (secondLatestTime > float.NegativeInfinity)
+            {
+                float timeDiff = latestTime - secondLatestTime;
+                isSimultaneousPressed = timeDiff <= simultaneousWindow;
+
+                Debug.Log($"ボタン押下時間差: {timeDiff:F2}秒（許容: {simultaneousWindow:F2}秒 / 成立: {isSimultaneousPressed}）");
+            }
+        }
+
+        if (isSimultaneousPressed && keepOpenAfterSimultaneousPress)
+        {
+            isLatchedOpen = true;
+
+            foreach (FloorSwitch sw in new List<FloorSwitch>(activeSwitchPressTimes.Keys))
+            {
+                if (sw != null)
+                {
+                    sw.LockPressedState();
+                }
+            }
+        }
+
+        bool wasOpen = isOpen;
+        bool shouldBeOpen = isLatchedOpen || isSimultaneousPressed;
+
+        SetDoorState(shouldBeOpen);
+
+        // 開閉状態が実際に切り替わったときだけ砂埃演出を呼ぶ
+        if (wasOpen != isOpen)
+        {
+            DustCloudCheck(!isOpen);
+        }
+    }
+
+    /// <summary>
+    /// 切り替え状態を解除して閉じた状態に戻したい場合に呼び出す
+    /// </summary>
+    public void ResetDoorState()
+    {
+        if (openDoorCoroutine != null)
+        {
+            StopCoroutine(openDoorCoroutine);
+            openDoorCoroutine = null;
+        }
+
+        isLatchedOpen = false;
+
+        foreach (FloorSwitch sw in new List<FloorSwitch>(activeSwitchPressTimes.Keys))
+        {
+            if (sw != null)
+            {
+                sw.UnlockPressedState();
+            }
+        }
+
+        activeSwitchPressTimes.Clear();
+
+        if (isOpen)
+        {
+            SetDoorState(false);
+            DustCloudCheck(true);
+        }
+    }
+
+    // 扉の開閉状態を設定するメソッド
     public void SetDoorState(bool open)
     {
         // 状態に変化がない場合は音を鳴らさない（毎フレーム呼ばれた際のエラー・音の重複防止）
         if (isOpen == open) return;
 
-        isOpen = open;
+        // 進行中の開くディレイがあれば停止
+        if (openDoorCoroutine != null)
+        {
+            StopCoroutine(openDoorCoroutine);
+            openDoorCoroutine = null;
+        }
+
+        if (open)
+        {
+            // 切り替え式で有効な場合のみ、先にカメラ演出を開始
+            if (enableCameraEffectOnOpen)
+            {
+                TriggerOpenCameraEffect();
+            }
+
+            if (openDelay > 0f)
+            {
+                openDoorCoroutine = StartCoroutine(OpenDoorWithDelayCoroutine());
+            }
+            else
+            {
+                ExecuteOpenDoor();
+            }
+        }
+        else
+        {
+            isOpen = false;
+
+            // アニメーターの「IsOpen」パラメーターを更新してアニメーションを切り替える
+            animator.SetBool(IsOpenParam, false);
+
+            // 扉の状態に合わせて、当たり判定の性質を切り替える
+            UpdateColliderState(instant: false);
+
+            StartCoroutine(CloseDoorRoutine());
+        }
+    }
+
+    private IEnumerator OpenDoorWithDelayCoroutine()
+    {
+        yield return new WaitForSeconds(openDelay);
+
+        openDoorCoroutine = null;
+
+        if (isOpen) yield break;
+
+        ExecuteOpenDoor();
+    }
+
+    private void ExecuteOpenDoor()
+    {
+        isOpen = true;
 
         // アニメーターの「IsOpen」パラメーターを更新してアニメーションを切り替える
-        animator.SetBool(IsOpenParam, open);
+        animator.SetBool(IsOpenParam, true);
 
         // 扉の状態に合わせて、当たり判定の性質（壁か、通り抜け可能か）を切り替える
         UpdateColliderState(instant: false);
 
         // ★開閉音の再生
-        if (isOpen)
-        {
-            PlaySound(openSound);
-        }
-        else
-        {
-            StartCoroutine(CloseDoorRoutine());
-
-        }
-
+        PlaySound(openSound);
     }
 
-       
+    private void TriggerOpenCameraEffect()
+    {
+        if (!enableCameraEffectOnOpen) return;
 
-    // SetDoorState(false) の中で呼ぶ想定の例
+        if (cameraFollow == null)
+        {
+            cameraFollow = FindAnyObjectByType<CameraFollow2D>();
+        }
+        if (cameraFollow == null) return;
+
+        if (openShakeMagnitude > 0f && openShakeDuration > 0f)
+        {
+            cameraFollow.Shake(openShakeDuration, openShakeMagnitude);
+        }
+
+        if (useCameraFocusOnOpen)
+        {
+            SetLocalPlayersCameraLock(true);
+
+            Vector2 focusPos = (Vector2)transform.position + cameraFocusOffset;
+            cameraFollow.FocusTemporary(
+                focusPos,
+                cameraHoldDuration,
+                cameraMoveSmoothTime,
+                () =>
+                {
+                    SetLocalPlayersCameraLock(false);
+                }
+            );
+        }
+    }
+
+    private void SetLocalPlayersCameraLock(bool isLocked)
+    {
+        if (!lockPlayerMoveDuringFocus) return;
+
+        PlayerController[] players = FindObjectsByType<PlayerController>(FindObjectsSortMode.None);
+        foreach (PlayerController player in players)
+        {
+            if (player != null && player.IsLocalPlayer)
+            {
+                player.SetCameraFocusLock(isLocked);
+            }
+        }
+    }
+
     private IEnumerator CloseDoorRoutine()
     {
         isClosingSequence = true;
@@ -123,8 +364,7 @@ public class WarpDoor : MonoBehaviour
         {
             if (hit.TryGetComponent<PlayerController>(out PlayerController player))
             {
-                // ここにキャラの死亡処理を書く（例: player.Die();）
-                Debug.Log($"{player.name} がシャ ッターに挟まれて即死しました！");
+                Debug.Log($"{player.name} がシャッターに挟まれて即死しました！");
                 player.Die();
             }
         }
@@ -136,33 +376,27 @@ public class WarpDoor : MonoBehaviour
 
     public void DustCloudCheck(bool isClose)
     {
-        if (dust1 != null&&isClose)
+        if (dust1 != null && isClose)
         {
             if (dustCoroutine != null)
             {
                 StopCoroutine(dustCoroutine);
             }
 
-            // 新しくコルーチンをスタートして記憶する
             dustCoroutine = StartCoroutine(DelayDustCoroutine());
-
         }
     }
 
     private IEnumerator DelayDustCoroutine()
     {
-        // 1秒間待つ
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(dustDelay);
 
-        dust1.DustCloud();
-        dust2.DustCloud();
+        if (dust1 != null) dust1.DustCloud();
+        if (dust2 != null) dust2.DustCloud();
 
-
-        // 終わったら変数を空にする
         dustCoroutine = null;
     }
 
-    // 扉の開閉状態に応じてコライダーの性質を切り替える処理
     private void UpdateColliderState(bool instant)
     {
         if (doorCollider == null) return;
@@ -171,30 +405,20 @@ public class WarpDoor : MonoBehaviour
 
         if (isOpen)
         {
-            // 扉が開いている
             doorCollider.isTrigger = true;
             Debug.Log($"{gameObject.name} が開いたため、通り抜け可能になりました。");
 
-            // サイズを変更する
             doorCollider.size = new Vector2(2.16f, 0.8019378f);
-
-            // 中心位置を変更する
             doorCollider.offset = new Vector2(0.0f, 0.8590311f);
-
             targetShutterLocalPos = OpenShutterLocalPos;
         }
         else
         {
-            // 扉が閉じている
             doorCollider.isTrigger = false;
             Debug.Log($"{gameObject.name} が閉じたため、通行不可の壁になりました。");
 
-            // サイズを変更する
             doorCollider.size = new Vector2(2.16f, 2.52f);
-
-            // 中心位置を変更する
             doorCollider.offset = new Vector2(0.0f, 0.0f);
-
             targetShutterLocalPos = ClosedShutterLocalPos;
         }
 
@@ -225,8 +449,6 @@ public class WarpDoor : MonoBehaviour
         {
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
-
-            // 最初と最後がなめらかになるイージング（等速にしたい場合は t のままにする）
             float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
             shutterDie.transform.localPosition = Vector2.Lerp(startLocalPos, targetLocalPos, smoothT);
@@ -237,7 +459,6 @@ public class WarpDoor : MonoBehaviour
         shutterMoveCoroutine = null;
     }
 
-    // 効果音を鳴らす共通メソッド
     private void PlaySound(AudioClip clip)
     {
         if (clip != null && audioSource != null)
@@ -245,42 +466,4 @@ public class WarpDoor : MonoBehaviour
             audioSource.PlayOneShot(clip);
         }
     }
-
-    
-
-    // --- 【ワープ判定・処理】将来使う場合はここのコメントアウトを外してください ---
-    // private void OnTriggerEnter2D(Collider2D other)
-    // {
-    //     // 扉が開いている 且つ 触れたのがプレイヤー 且つ クールタイムが終了している時だけワープ
-    //     if (isOpen && Time.time >= nextWarpAvailableTime && other.TryGetComponent<PlayerController>(out PlayerController player))
-    //     {
-    //         WarpPlayer(player.gameObject);
-    //     }
-    // }
-
-    // private void WarpPlayer(GameObject playerObj)
-    // {
-    //     if (companionDoor == null) return;
-
-    //     // 次にワープができる時刻を「現在時刻 + クールタイム」に設定
-    //     nextWarpAvailableTime = Time.time + warpCooldown;
-
-    //     // ワープ先の座標を計算
-    //     Vector3 warpTargetPosition = companionDoor.transform.position + (Vector3)companionDoor.exitOffset;
-    //     warpTargetPosition.z = playerObj.transform.position.z;
-
-    //     // 物理速度をリセットして座標を書き換え
-    //     if (playerObj.TryGetComponent<Rigidbody2D>(out Rigidbody2D rb))
-    //     {
-    //         rb.velocity = Vector2.zero;
-    //     }
-
-    //     playerObj.transform.position = warpTargetPosition;
-
-    //     // ★ワープ音を再生
-    //     PlaySound(warpSound);
-
-    //     Debug.Log($"{playerObj.name} がワープしました。");
-    // }
-    // ---------------------------------------------------------------------------
 }

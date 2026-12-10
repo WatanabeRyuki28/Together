@@ -1,11 +1,9 @@
 ﻿using System;
+using System.Collections;
 using UnityEngine;
 
 public class CameraFollow2D : MonoBehaviour
 {
-    // ========================================================
-    // ★古い targetPlayer は廃止。自分（player1）として固定管理します
-    // ========================================================
     private Transform player1;
     private Rigidbody2D playerRb;
     private PlayerController playerController;
@@ -19,12 +17,12 @@ public class CameraFollow2D : MonoBehaviour
     [SerializeField] private float lookAheadMoveSpeedX = 5.0f;
 
     [Header("縦方向（Y軸）の視界・オフセット調整")]
-    [SerializeField] private float offsetY_Up = 2.0f;      // 通常・上昇時のカメラの高さ
-    [SerializeField] private float offsetY_Down = -1.0f;   // 崖を降りる時のカメラの高さ（マイナス値で下を広く映す）
-    [SerializeField] private float offsetChangeSpeed = 2.0f; // 視界が上下に切り替わる時の滑らかさ（小さいほどじわじわ動く）
+    [SerializeField] private float offsetY_Up = 2.0f;
+    [SerializeField] private float offsetY_Down = -1.0f;
+    [SerializeField] private float offsetChangeSpeed = 2.0f;
 
     [Header("落下（崖降り）の判定基準")]
-    [SerializeField] private float fallThresholdY = 1.5f;   // 元の床からどれくらい落ちたら崖降り判定にするか
+    [SerializeField] private float fallThresholdY = 1.5f;
 
     [Header("ステージの境界線（限界値）")]
     [SerializeField] private float minX = -15.0f;
@@ -39,88 +37,172 @@ public class CameraFollow2D : MonoBehaviour
     private float lastFollowedY;
     private Vector3 debugFinalTarget;
 
+    // 一時フォーカス・シェイク制御用
+    private bool isTemporaryFocusActive = false;
+    private Vector3 temporaryFocusTarget;
+    private float temporaryFocusSmoothTime = 0.35f;
+    private Coroutine temporaryFocusCoroutine;
+
+    private Vector2 currentShakeOffset = Vector2.zero;
+    private Coroutine shakeCoroutine;
+
     void FixedUpdate()
     {
-        // 生成されるまでは動かない（エラーを防ぐ）
-        if (player1 == null) return;
+        if (player1 == null && !isTemporaryFocusActive) return;
 
-        //  横方向（X軸）の目標位置計算
-        float targetX = player1.position.x;
+        Vector3 desiredBasePos;
 
-        //  横方向の前方予測（Look-Ahead）
-        float velX = (playerRb != null) ? playerRb.velocity.x : 0f;
-        float velY = (playerRb != null) ? playerRb.velocity.y : 0f;
-
-        float targetLeadX = currentLookAheadX;
-        if (velX > 0.1f)
+        if (isTemporaryFocusActive)
         {
-            targetLeadX = lookAheadFactorX;
-        }
-        else if (velX < -0.1f)
-        {
-            targetLeadX = -lookAheadFactorX;
-        }
-        currentLookAheadX = Mathf.MoveTowards(currentLookAheadX, targetLeadX, lookAheadMoveSpeedX * Time.fixedDeltaTime);
+            // フォーカス中は指定座標（扉など）を目標にする
+            desiredBasePos = new Vector3(
+                Mathf.Clamp(temporaryFocusTarget.x, minX, maxX),
+                Mathf.Clamp(temporaryFocusTarget.y, minY, maxY),
+                transform.position.z
+            );
 
-        // 縦方向（Y軸）の目標位置計算（ジャンプ時固定・下降時滑らかシフト）
-        float targetOffsetY_Goal = offsetY_Up;
+            debugFinalTarget = desiredBasePos;
+            debugFinalTarget.z = 0f;
 
-        // 本当の崖から下に落ちているかどうかの判定
-        bool isTrulyFallingDown = (velY < -0.05f) && (player1.position.y < lastFollowedY - fallThresholdY);
-
-        if (playerController != null && playerController.isGrounded)
-        {
-            // 地面に完全に着地している時
-            lastFollowedY = player1.position.y;
-            targetOffsetY_Goal = offsetY_Up;
-        }
-        else if (isTrulyFallingDown)
-        {
-            // 本当の崖から下に落ちている時
-            lastFollowedY = player1.position.y;
-            targetOffsetY_Goal = offsetY_Down;
+            float focusX = Mathf.SmoothDamp(transform.position.x, desiredBasePos.x, ref currentVelocity.x, temporaryFocusSmoothTime, Mathf.Infinity, Time.fixedDeltaTime);
+            float focusY = Mathf.SmoothDamp(transform.position.y, desiredBasePos.y, ref currentVelocity.y, temporaryFocusSmoothTime, Mathf.Infinity, Time.fixedDeltaTime);
+            desiredBasePos = new Vector3(focusX, focusY, transform.position.z);
         }
         else
         {
-            // 通常のジャンプ（上昇中、または元の床より少し下までの空中）
-            targetOffsetY_Goal = offsetY_Up;
+            // 通常のプレイヤー追従計算
+            float targetX = player1.position.x;
+
+            float velX = (playerRb != null) ? playerRb.velocity.x : 0f;
+            float velY = (playerRb != null) ? playerRb.velocity.y : 0f;
+
+            float targetLeadX = currentLookAheadX;
+            if (velX > 0.1f)
+            {
+                targetLeadX = lookAheadFactorX;
+            }
+            else if (velX < -0.1f)
+            {
+                targetLeadX = -lookAheadFactorX;
+            }
+            currentLookAheadX = Mathf.MoveTowards(currentLookAheadX, targetLeadX, lookAheadMoveSpeedX * Time.fixedDeltaTime);
+
+            float targetOffsetY_Goal = offsetY_Up;
+            bool isTrulyFallingDown = (velY < -0.05f) && (player1.position.y < lastFollowedY - fallThresholdY);
+
+            if (playerController != null && playerController.isGrounded)
+            {
+                lastFollowedY = player1.position.y;
+                targetOffsetY_Goal = offsetY_Up;
+            }
+            else if (isTrulyFallingDown)
+            {
+                lastFollowedY = player1.position.y;
+                targetOffsetY_Goal = offsetY_Down;
+            }
+            else
+            {
+                targetOffsetY_Goal = offsetY_Up;
+            }
+
+            currentOffsetY = Mathf.Lerp(currentOffsetY, targetOffsetY_Goal, offsetChangeSpeed * Time.fixedDeltaTime);
+            float targetY = lastFollowedY + currentOffsetY;
+
+            Vector3 finalCameraTarget = new Vector3(targetX + currentLookAheadX, targetY, transform.position.z);
+            finalCameraTarget.x = Mathf.Clamp(finalCameraTarget.x, minX, maxX);
+            finalCameraTarget.y = Mathf.Clamp(finalCameraTarget.y, minY, maxY);
+
+            debugFinalTarget = finalCameraTarget;
+            debugFinalTarget.z = 0f;
+
+            float posX = Mathf.SmoothDamp(transform.position.x, finalCameraTarget.x, ref currentVelocity.x, smoothTimeX, Mathf.Infinity, Time.fixedDeltaTime);
+            float posY = Mathf.SmoothDamp(transform.position.y, finalCameraTarget.y, ref currentVelocity.y, smoothTimeY, Mathf.Infinity, Time.fixedDeltaTime);
+
+            desiredBasePos = new Vector3(posX, posY, transform.position.z);
         }
 
-        // カメラ位置のオフセット（ズレ）自体をじわじわと補間
-        currentOffsetY = Mathf.Lerp(currentOffsetY, targetOffsetY_Goal, offsetChangeSpeed * Time.fixedDeltaTime);
-
-        // カメラが目指す最終的な高さ
-        float targetY = lastFollowedY + currentOffsetY;
-
-        //  目標座標の合成とクランプ
-        Vector3 finalCameraTarget = new Vector3(targetX + currentLookAheadX, targetY, transform.position.z);
-        finalCameraTarget.x = Mathf.Clamp(finalCameraTarget.x, minX, maxX);
-        finalCameraTarget.y = Mathf.Clamp(finalCameraTarget.y, minY, maxY);
-
-        debugFinalTarget = finalCameraTarget;
-        debugFinalTarget.z = 0f;
-
-        // スムーズ移動の実行
-        float posX = Mathf.SmoothDamp(transform.position.x, finalCameraTarget.x, ref currentVelocity.x, smoothTimeX, Mathf.Infinity, Time.fixedDeltaTime);
-        float posY = Mathf.SmoothDamp(transform.position.y, finalCameraTarget.y, ref currentVelocity.y, smoothTimeY, Mathf.Infinity, Time.fixedDeltaTime);
-
-        transform.position = new Vector3(posX, posY, transform.position.z);
+        // シェイクオフセットを最終座標に反映
+        transform.position = desiredBasePos + new Vector3(currentShakeOffset.x, currentShakeOffset.y, 0f);
     }
 
-    // プレイヤー生成時に各PlayerControllerのStartから呼ばれる窓口
+    /// <summary>
+    /// 一時的に指定座標へカメラを向け、holdDuration秒後にプレイヤー追従へ戻し、完了時にonCompleteを呼ぶ
+    /// </summary>
+    public void FocusTemporary(Vector2 worldPosition, float holdDuration, float moveSmoothTime = 0.35f, Action onComplete = null)
+    {
+        if (temporaryFocusCoroutine != null)
+        {
+            StopCoroutine(temporaryFocusCoroutine);
+        }
+
+        temporaryFocusCoroutine = StartCoroutine(TemporaryFocusRoutine(worldPosition, holdDuration, moveSmoothTime, onComplete));
+    }
+
+    private IEnumerator TemporaryFocusRoutine(Vector2 worldPosition, float holdDuration, float moveSmoothTime, Action onComplete)
+    {
+        isTemporaryFocusActive = true;
+        temporaryFocusTarget = new Vector3(worldPosition.x, worldPosition.y, transform.position.z);
+        temporaryFocusSmoothTime = Mathf.Max(0.05f, moveSmoothTime);
+        currentVelocity = Vector3.zero;
+
+        if (holdDuration > 0f)
+        {
+            yield return new WaitForSeconds(holdDuration);
+        }
+
+        // 追従再開時にY基準と速度をリセットして急な跳ねを防ぐ
+        if (player1 != null)
+        {
+            lastFollowedY = player1.position.y;
+            currentOffsetY = offsetY_Up;
+        }
+        currentVelocity = Vector3.zero;
+        isTemporaryFocusActive = false;
+        temporaryFocusCoroutine = null;
+
+        onComplete?.Invoke();
+    }
+
+    /// <summary>
+    /// カメラを一時的に揺らす
+    /// </summary>
+    public void Shake(float duration, float magnitude)
+    {
+        if (duration <= 0f || magnitude <= 0f) return;
+
+        if (shakeCoroutine != null)
+        {
+            StopCoroutine(shakeCoroutine);
+        }
+
+        shakeCoroutine = StartCoroutine(ShakeRoutine(duration, magnitude));
+    }
+
+    private IEnumerator ShakeRoutine(float duration, float magnitude)
+    {
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            currentShakeOffset = UnityEngine.Random.insideUnitCircle * magnitude;
+            yield return null;
+        }
+
+        currentShakeOffset = Vector2.zero;
+        shakeCoroutine = null;
+    }
 
     public void AssignPlayer(int assignedCameraIndex, Transform playerTransform)
     {
         if (playerTransform == null) return;
 
-        //  0番が来た時だけガチッとロックオンする
         if (assignedCameraIndex == 0)
         {
             player1 = playerTransform;
             playerRb = player1.GetComponent<Rigidbody2D>();
             playerController = player1.GetComponent<PlayerController>();
 
-            // 生成された位置にカメラをパッと瞬時に合わせる初期化
             lastFollowedY = player1.position.y;
             currentOffsetY = offsetY_Up;
             float startX = Mathf.Clamp(player1.position.x, minX, maxX);
@@ -131,7 +213,6 @@ public class CameraFollow2D : MonoBehaviour
         }
         else if (assignedCameraIndex == 1)
         {
-            // 1番が来たらログだけ出してスルーする
             Debug.Log("[CameraFollow2D] 相手プレイヤーの登録を受け取りましたが、追従はせず無視します。");
         }
     }
