@@ -61,9 +61,15 @@ public class NetworkIdentity2D : MonoBehaviour
         // 弾などの特殊オブジェクト
         if (objectId >= 1000 && isOwnedByLocal) return;
 
-        // 初期状態の所有権（デフォルトはホスト：char == 0）
-        if (NetworkManager.Instance != null)
+        // 通信がない場合は常に自分が操作権を持つ（オフライン/単体テスト対応）
+        if (NetworkManager.Instance == null)
         {
+            isOwnedByLocal = true;
+            isReceivingNetworkData = false;
+        }
+        else
+        {
+            // 初期状態の所有権（デフォルトはホスト：char == 0）
             isOwnedByLocal = (NetworkManager.Instance.myRealSelectedChar == 0);
         }
 
@@ -74,19 +80,21 @@ public class NetworkIdentity2D : MonoBehaviour
     {
         if (GetComponent<DestructibleWall>() != null) return;
 
-        // 自分が権利を持っている場合：自分の位置をネットワークに送信
+        // 自分が権利を持っている場合：通信中なら位置を送信
         if (isOwnedByLocal)
         {
             if (objectId >= 1000) return;
 
-            if (Time.time >= nextSendTime && Vector2.Distance(transform.position, lastPosition) > 0.005f)
+            if (NetworkManager.Instance != null &&
+                Time.time >= nextSendTime &&
+                Vector2.Distance(transform.position, lastPosition) > 0.005f)
             {
                 SendPositionToNetwork();
                 lastPosition = transform.position;
                 nextSendTime = Time.time + sendInterval;
             }
         }
-        //  権利を持っていない場合：受け取った目標座標へ滑らかに近づける（カクつき防止）
+        // 権利を持っていない場合：受け取った目標座標へ滑らかに近づける（カクつき防止）
         else if (isReceivingNetworkData)
         {
             transform.position = Vector3.Lerp(transform.position, targetPosition, Time.deltaTime * 15f);
@@ -99,7 +107,7 @@ public class NetworkIdentity2D : MonoBehaviour
         var player = collision.gameObject.GetComponent<PlayerController>();
         if (player != null && player.IsLocalPlayer)
         {
-            // 自分がまだ権利を持っていなければ、権利を奪取する通信をサーバーに送る等が必要
+            // 自分がまだ権利を持っていなければ、権利を奪取する
             if (!isOwnedByLocal)
             {
                 ClaimOwnership();
@@ -125,7 +133,6 @@ public class NetworkIdentity2D : MonoBehaviour
             if (GetComponent<DestructibleWall>() != null)
             {
                 return;
-
             }
             if (isOwnedByLocal)
             {

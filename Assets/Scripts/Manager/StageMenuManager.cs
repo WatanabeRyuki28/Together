@@ -6,6 +6,7 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using TMPro;
 
 public class StageMenuManager : MonoBehaviour
 {
@@ -44,7 +45,7 @@ public class StageMenuManager : MonoBehaviour
     [SerializeField] private Button menuOpenButton;
 
     [Header("退出確認用のUI要素")]
-    [SerializeField] private Text yesButtonText;
+    [SerializeField] private TMP_Text yesButtonText;
 
     [Header("左上のスターUIの親オブジェクト")]
     [SerializeField] private Transform starUIPanel;
@@ -626,7 +627,7 @@ public class StageMenuManager : MonoBehaviour
 
     private void UpdateExitStatusUI()
     {
-        if (exitStatusText == null || isExitingScene) return;
+        if (isExitingScene) return;
 
         int voteCount = 0;
         if (myExitVote) voteCount++;

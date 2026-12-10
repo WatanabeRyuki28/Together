@@ -9,9 +9,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5813280412857584502}
+  - component: {fileID: 6032497967772770713}
   - component: {fileID: 1649479421675043469}
   - component: {fileID: 5046017379656674015}
-  - component: {fileID: 6032497967772770713}
   - component: {fileID: 2676450147473737857}
   m_Layer: 0
   m_Name: gauge
@@ -35,6 +35,32 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &6032497967772770713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8765537557415070224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa4aa47535753714792cee37e2f441b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  chargeRate: 0.5
+  decreaseRate: 0.25
+  movingPlatform: {fileID: 0}
+  moveMode: 0
+  moveSpeed: 3
+  carryInertiaMultiplier: 1
+  startPosition: {x: 10.44, y: 4.36, z: 0}
+  endPosition: {x: 15.44, y: 4.36, z: 0}
+  waypoints: []
+  loopToStart: 0
+  reverseWhenEmpty: 0
+  gaugeSlider: {fileID: 0}
+  boilerAnimator: {fileID: 2676450147473737857}
+  isWorkingParam: IsWorking
 --- !u!212 &1649479421675043469
 SpriteRenderer:
   m_ObjectHideFlags: 0
@@ -132,26 +158,6 @@ BoxCollider2D:
   serializedVersion: 2
   m_Size: {x: 19.934376, y: 22.831009}
   m_EdgeRadius: 0
---- !u!114 &6032497967772770713
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8765537557415070224}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa4aa47535753714792cee37e2f441b7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  chargeRate: 0.5
-  decreaseRate: 0.25
-  movingPlatform: {fileID: 0}
-  startPosition: {x: 10.44, y: 4.36, z: 0}
-  endPosition: {x: 15.44, y: 4.36, z: 0}
-  gaugeSlider: {fileID: 0}
-  boilerAnimator: {fileID: 2676450147473737857}
-  isWorkingParam: IsWorking
 --- !u!95 &2676450147473737857
 Animator:
   serializedVersion: 5
