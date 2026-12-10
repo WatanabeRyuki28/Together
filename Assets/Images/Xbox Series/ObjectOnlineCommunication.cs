@@ -75,8 +75,7 @@ public class ObjectOnlineCommunication : MonoBehaviour
             {
                 if (currentSceneName == "Stage1"
                         || currentSceneName == "Stage2"
-                        || currentSceneName == "Stage3"
-                        || currentSceneName == "Stage5")
+                        || currentSceneName == "Stage3")
                 {
                     myStartPos = new Vector3(-12f, -1.5f, 0f);
                     opponentStartPos = new Vector3(-7f, -1.5f, 0f);
@@ -85,6 +84,11 @@ public class ObjectOnlineCommunication : MonoBehaviour
                 {
                     myStartPos = new Vector3(-11.41f, -1.5f, 0f);
                     opponentStartPos = new Vector3(-11.41f, 4.0f, 0f);
+                }
+                else if (currentSceneName == "Stage5")
+                {
+                    myStartPos = new Vector3(-9.6f, 4.75655f, 0f);
+                    opponentStartPos = new Vector3(-4.09f, 4.75655f, 0f);
                 }
                 else if (currentSceneName == "Stage6")
                 {
@@ -96,16 +100,21 @@ public class ObjectOnlineCommunication : MonoBehaviour
             {
                 if (currentSceneName == "Stage1"
                         || currentSceneName == "Stage2"
-                        || currentSceneName == "Stage3"
-                        || currentSceneName == "Stage5")
+                        || currentSceneName == "Stage3")
                 {
                     myStartPos = new Vector3(-7f, -1.5f, 0f);
                     opponentStartPos = new Vector3(-12f, -1.5f, 0f);
                 }
                 else if (currentSceneName == "Stage4")
                 {
-                    myStartPos = new Vector3(-11.41f,4.0f, 0f);
+                    myStartPos = new Vector3(-11.41f, 4.0f, 0f);
                     opponentStartPos = new Vector3(-11.41f, -1.5f, 0f);
+                }
+                else if (currentSceneName == "Stage5")
+                {
+                    myStartPos = new Vector3(-4.09f, 4.75655f, 0f);
+                    opponentStartPos = new Vector3(-9.6f, 4.75655f, 0f);
+
                 }
                 else if (currentSceneName == "Stage6")
                 {

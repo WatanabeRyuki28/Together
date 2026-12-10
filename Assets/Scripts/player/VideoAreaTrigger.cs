@@ -5,9 +5,10 @@ public class VideoAreaTrigger : MonoBehaviour
 {
     [Header("表示する操作説明パネル")]
     [SerializeField] public GameObject guidePanelObject;
+    [SerializeField] public GameObject guidePanelObject2;
+
 
     [Header("表示or非表示")]
-    [SerializeField] private bool isVideo = false;
 
     [SerializeField]public bool hasExplanation = false;
 
@@ -19,6 +20,8 @@ public class VideoAreaTrigger : MonoBehaviour
     private CommunicationUI controls;
 
     private Animator animator;
+    private Animator animator2;
+
 
     int count = 0;
 
@@ -29,6 +32,7 @@ public class VideoAreaTrigger : MonoBehaviour
 
         controls = new CommunicationUI();
         animator = guidePanelObject.GetComponent<Animator>();
+        animator2 = guidePanelObject2.GetComponent<Animator>();
 
         count = 0;  
 
@@ -37,9 +41,6 @@ public class VideoAreaTrigger : MonoBehaviour
     void Update()
     {
 #if UNITY_EDITOR
-
-        /*  if (!isVideo)guidePanelObject.SetActive(false);
-          if (isVideo) guidePanelObject.SetActive(true);*/
 
 
 #endif
@@ -69,7 +70,7 @@ public class VideoAreaTrigger : MonoBehaviour
             // 氷のキャラの場合、相手のレイヤーが 「Player_Ice」 レイヤーに含まれているか判定
             if (((1 << other.gameObject.layer) & targetLayerIce) != 0)
             {
-                isCorrectPlayer = true;
+                isCorrectPlayer = false;
                 Debug.Log("レイヤー判定一致: 氷プレイヤー");
             }
         }
@@ -86,7 +87,10 @@ public class VideoAreaTrigger : MonoBehaviour
         }
         else
         {
-            Debug.Log($"レイヤー不一致。相手のレイヤー番号: {other.gameObject.layer}");
+
+            ShowGuide2();
+
+            if (hasExplanation) return;
         }
 
 
@@ -110,6 +114,26 @@ public class VideoAreaTrigger : MonoBehaviour
         count++;
 
     }
+
+    private void ShowGuide2()
+    {
+
+        if (count == 0)
+        {
+            hasExplanation = true;
+
+
+            // パネルを表示
+            if (guidePanelObject != null) guidePanelObject2.SetActive(true);
+
+            // animator.SetBool("pushStart",true);
+        }
+
+
+        count++;
+
+    }
+
 
 }
 
