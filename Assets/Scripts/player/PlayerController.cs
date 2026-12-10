@@ -77,6 +77,39 @@ public class PlayerController : MonoBehaviour
 
     public bool CanMove { get; set; } = true;
 
+    /// <summary>
+    /// カメラ演出中など、一時的にプレイヤー操作を停止・再開する
+    /// </summary>
+    public void SetCameraFocusLock(bool isLocked)
+    {
+        if (!IsLocalPlayer) return;
+
+        if (isLocked)
+        {
+            if (isDead) return;
+
+            CanMove = false;
+
+            if (rb != null)
+            {
+                float platformVx = (standingBox != null) ? standingBox.CurrentVelocity.x : 0f;
+                rb.velocity = new Vector2(platformVx, rb.velocity.y);
+            }
+
+            if (audioSource != null && audioSource.isPlaying && audioSource.clip == walkSound)
+            {
+                audioSource.Stop();
+            }
+        }
+        else
+        {
+            if (!isDead)
+            {
+                CanMove = true;
+            }
+        }
+    }
+
     private Rigidbody2D rb;
     private Animator anim;
     private SpriteRenderer spriteRenderer;
@@ -312,7 +345,7 @@ public class PlayerController : MonoBehaviour
 
         float moveInput = 0f;
 
-        if (useKeyboard&&Char == 0)
+        if (useKeyboard && Char == 0)
         {
             if (Input.GetKey(leftKey)) moveInput -= 1f;
             if (Input.GetKey(rightKey)) moveInput += 1f;

@@ -411,6 +411,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   openSound: {fileID: 8300000, guid: 6a4df46e6eadb1f44be09bcdad1a7e7a, type: 3}
+  simultaneousWindow: 1
+  keepOpenAfterSimultaneousPress: 0
+  openDelay: 0.8
+  enableCameraEffectOnOpen: 0
+  cameraFollow: {fileID: 0}
+  useCameraFocusOnOpen: 0
+  cameraHoldDuration: 1
+  cameraMoveSmoothTime: 0.35
+  cameraFocusOffset: {x: 0, y: 0}
+  openShakeMagnitude: 0.08
+  openShakeDuration: 0.25
+  lockPlayerMoveDuringFocus: 1
   dust1: {fileID: 9020066794859043239}
   dust2: {fileID: 6403675697630731692}
   shutterDie: {fileID: 398784499534484264}
