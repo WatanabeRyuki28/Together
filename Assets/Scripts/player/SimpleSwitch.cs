@@ -31,6 +31,9 @@ public class FloorSwitch : MonoBehaviour
 
     private int currentOverlapCount = 0;
     private float nextSoundTime = 0f; // 音の連続再生を制御するタイマー
+    private bool isLockedPressed = false; // 切り替え式で押された状態に固定されているか
+
+    public bool IsLockedPressed => isLockedPressed;
 
     private void Awake()
     {
@@ -49,7 +52,7 @@ public class FloorSwitch : MonoBehaviour
             currentOverlapCount++;
 
             // 0個から1個になった（＝新しく押された）瞬間だけ起動処理を実行
-            if (currentOverlapCount == 1)
+            if (currentOverlapCount == 1 && !isLockedPressed)
             {
                 SetSwitchState(true);
                 NotifyDoorsDustCloud(false);
@@ -68,6 +71,12 @@ public class FloorSwitch : MonoBehaviour
                 currentOverlapCount = 0;
             }
 
+            // ロック中は離れてもオフに戻さない
+            if (isLockedPressed)
+            {
+                return;
+            }
+
             // 乗っているものが完全にゼロになった瞬間、スイッチをオフにする
             if (currentOverlapCount == 0)
             {
@@ -75,6 +84,39 @@ public class FloorSwitch : MonoBehaviour
                 NotifyDoorsDustCloud(true);
             }
         }
+    }
+
+    /// <summary>
+    /// 押された状態のままロックする（2つ同時押し成立時などに呼ぶ）
+    /// </summary>
+    public void LockPressedState()
+    {
+        if (isLockedPressed) return;
+
+        isLockedPressed = true;
+        ApplyVisualAndAnimation(true);
+
+        foreach (WarpDoor door in targetDoors)
+        {
+            if (door != null)
+            {
+                door.SetSwitchActive(this, true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// ロックを解除し、現在の重なり状態に合わせて通常状態へ戻す
+    /// </summary>
+    public void UnlockPressedState()
+    {
+        if (!isLockedPressed) return;
+
+        isLockedPressed = false;
+        bool shouldBePressed = currentOverlapCount > 0;
+
+        SetSwitchState(shouldBePressed);
+        NotifyDoorsDustCloud(!shouldBePressed);
     }
 
     /// <summary>
@@ -89,7 +131,7 @@ public class FloorSwitch : MonoBehaviour
         return false;
     }
 
-    private void SetSwitchState(bool isPressed)
+    private void ApplyVisualAndAnimation(bool isPressed)
     {
         if (spriteRenderer != null)
         {
@@ -101,6 +143,16 @@ public class FloorSwitch : MonoBehaviour
         {
             anim.SetBool("Push", isPressed);
         }
+    }
+
+    private void SetSwitchState(bool isPressed)
+    {
+        if (isLockedPressed)
+        {
+            isPressed = true;
+        }
+
+        ApplyVisualAndAnimation(isPressed);
 
         if (switchOnSound != null && audioSource != null && isPressed)
         {
@@ -126,11 +178,11 @@ public class FloorSwitch : MonoBehaviour
         {
             if (door != null)
             {
-                door.SetDoorState(isPressed);
+                door.SetSwitchActive(this, isPressed);
             }
         }
 
-        Debug.Log($"{gameObject.name} の状態が変更されました: 押されている={isPressed} | 現在の重なり数={currentOverlapCount}");
+        Debug.Log($"{gameObject.name} の状態が変更されました: 押されている={isPressed} | ロック={isLockedPressed} | 現在の重なり数={currentOverlapCount}");
     }
 
     private void NotifyDoorsDustCloud(bool isClosing)
