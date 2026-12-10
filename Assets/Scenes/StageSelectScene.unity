@@ -257,7 +257,7 @@ GameObject:
   - component: {fileID: 143903190}
   - component: {fileID: 143903189}
   m_Layer: 5
-  m_Name: StageButton (5)
+  m_Name: StageButton6
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4139,7 +4139,7 @@ GameObject:
   - component: {fileID: 874197127}
   - component: {fileID: 874197126}
   m_Layer: 5
-  m_Name: StageButton (9)
+  m_Name: StageButton10
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4359,7 +4359,7 @@ GameObject:
   - component: {fileID: 903063483}
   - component: {fileID: 903063485}
   m_Layer: 5
-  m_Name: StageButton
+  m_Name: StageButton1
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4739,7 +4739,7 @@ GameObject:
   - component: {fileID: 1037046388}
   - component: {fileID: 1037046387}
   m_Layer: 5
-  m_Name: StageButton (4)
+  m_Name: StageButton5
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -4874,7 +4874,7 @@ GameObject:
   - component: {fileID: 1046971534}
   - component: {fileID: 1046971533}
   m_Layer: 5
-  m_Name: StageButton (7)
+  m_Name: StageButton8
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -6413,7 +6413,7 @@ GameObject:
   - component: {fileID: 1516172182}
   - component: {fileID: 1516172181}
   m_Layer: 5
-  m_Name: StageButton (6)
+  m_Name: StageButton7
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7197,7 +7197,7 @@ GameObject:
   - component: {fileID: 1770212551}
   - component: {fileID: 1770212550}
   m_Layer: 5
-  m_Name: StageButton (2)
+  m_Name: StageButton3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7495,7 +7495,7 @@ GameObject:
   - component: {fileID: 1871204787}
   - component: {fileID: 1871204786}
   m_Layer: 5
-  m_Name: StageButton (8)
+  m_Name: StageButton9
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -7762,6 +7762,8 @@ MonoBehaviour:
   - {fileID: 2044400683}
   - {fileID: 1037046386}
   - {fileID: 143903188}
+  - {fileID: 1516172180}
+  - {fileID: 1046971532}
   homeButton: {fileID: 952166370}
   selectionCursor: {fileID: 1353732646}
   itemIcons:
@@ -8390,7 +8392,7 @@ GameObject:
   - component: {fileID: 2044400685}
   - component: {fileID: 2044400684}
   m_Layer: 5
-  m_Name: StageButton (3)
+  m_Name: StageButton4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -8771,7 +8773,7 @@ GameObject:
   - component: {fileID: 2143870329}
   - component: {fileID: 2143870328}
   m_Layer: 5
-  m_Name: StageButton (1)
+  m_Name: StageButton2
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
