@@ -20797,6 +20797,10 @@ PrefabInstance:
       propertyPath: shutterMoveDuration
       value: 0.5
       objectReference: {fileID: 0}
+    - target: {fileID: 7138431650641959195, guid: e3db2ec7c2302db4289af537d3fb4c54, type: 3}
+      propertyPath: keepOpenAfterSimultaneousPress
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []

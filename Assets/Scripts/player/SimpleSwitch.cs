@@ -8,6 +8,8 @@ public class FloorSwitch : MonoBehaviour
     private const float SoundCoolTime = 0.2f;       // 音の連打を防ぐインターバル時間（秒）
     private const float EffectDestroyDelay = 1.0f;  // エフェクト自動削除までの時間（秒）
 
+    private static readonly int PushParam = Animator.StringToHash("Push");
+
     [Header("連動させるワープ扉（複数可）")]
     [SerializeField] private List<WarpDoor> targetDoors = new List<WarpDoor>();
 
@@ -87,7 +89,7 @@ public class FloorSwitch : MonoBehaviour
     }
 
     /// <summary>
-    /// 押された状態のままロックする（2つ同時押し成立時などに呼ぶ）
+    /// 押された状態のままロックする（条件成立時などに呼ぶ）
     /// </summary>
     public void LockPressedState()
     {
@@ -95,14 +97,6 @@ public class FloorSwitch : MonoBehaviour
 
         isLockedPressed = true;
         ApplyVisualAndAnimation(true);
-
-        foreach (WarpDoor door in targetDoors)
-        {
-            if (door != null)
-            {
-                door.SetSwitchActive(this, true);
-            }
-        }
     }
 
     /// <summary>
@@ -141,7 +135,7 @@ public class FloorSwitch : MonoBehaviour
 
         if (anim != null)
         {
-            anim.SetBool("Push", isPressed);
+            anim.SetBool(PushParam, isPressed);
         }
     }
 
