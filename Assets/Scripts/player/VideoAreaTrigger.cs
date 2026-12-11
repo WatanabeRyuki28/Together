@@ -65,11 +65,11 @@ public class VideoAreaTrigger : MonoBehaviour
 
         if (isCorrectPlayer)
         {
-            ShowGuide();
+            ShowGuide2();
         }
         else
         {
-            ShowGuide2();
+            ShowGuide();
         }
     }
 
