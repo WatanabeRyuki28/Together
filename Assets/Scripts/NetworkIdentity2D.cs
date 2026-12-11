@@ -17,6 +17,13 @@ public class NetworkIdentity2D : MonoBehaviour
     private Vector3 targetPosition;
     private bool isReceivingNetworkData = false;
 
+
+    [Header("同期補間・補正の設定")]
+    [SerializeField] private float snapDistance = 1.5f; // この距離以上離れたら即座に合わせる
+    [SerializeField] private float lerpSpeed = 15f;     // 通常時の追従速度
+
+    private bool hasReceivedInitialPos = false;
+
     void OnEnable()
     {
         if (NetworkManager.Instance != null)
@@ -97,7 +104,18 @@ public class NetworkIdentity2D : MonoBehaviour
         // 権利を持っていない場合：受け取った目標座標へ滑らかに近づける（カクつき防止）
         else if (isReceivingNetworkData)
         {
-            transform.position = Vector3.Lerp(transform.position, targetPosition, Time.deltaTime * 15f);
+            float distance = Vector2.Distance(transform.position, targetPosition);
+
+            if (distance > snapDistance)
+            {
+                // 大きくずれている場合は即座に目標座標へ合わせる（スナップ）
+                transform.position = targetPosition;
+            }
+            else
+            {
+                // 近いときは滑らかに補間
+                transform.position = Vector3.Lerp(transform.position, targetPosition, Time.deltaTime * lerpSpeed);
+            }
         }
     }
 
@@ -113,6 +131,34 @@ public class NetworkIdentity2D : MonoBehaviour
                 ClaimOwnership();
             }
         }
+    }
+
+    // ネットワークから座標が届いたとき
+    public void UpdatePositionFromNetwork(Vector3 newPos)
+    {
+        // もし自分が「権利者」としてバリバリ動かしている最中に、
+        // 古いネットワークデータが届いて自分の動きが邪魔されないようにガードする
+        if (isOwnedByLocal)
+        {
+            return;
+        }
+
+        targetPosition = newPos;
+        isReceivingNetworkData = true;
+
+        // 初回受信時は Lerp を待たずに即座に座標を合わせる
+        if (!hasReceivedInitialPos)
+        {
+            transform.position = targetPosition;
+            hasReceivedInitialPos = true;
+        }
+    }
+
+
+    public void ResetNetworkSyncState()
+    {
+        hasReceivedInitialPos = false;
+        isReceivingNetworkData = false;
     }
 
     // 権利を自分に書き換えるメソッド
@@ -147,19 +193,7 @@ public class NetworkIdentity2D : MonoBehaviour
         }
     }
 
-    // ネットワークから座標が届いたとき
-    public void UpdatePositionFromNetwork(Vector3 newPos)
-    {
-        // もし自分が「権利者」としてバリバリ動かしている最中に、
-        // 古いネットワークデータが届いて自分の動きが邪魔されないようにガードする
-        if (isOwnedByLocal)
-        {
-            return;
-        }
-
-        targetPosition = newPos;
-        isReceivingNetworkData = true;
-    }
+   
 
     private void SendPositionToNetwork()
     {

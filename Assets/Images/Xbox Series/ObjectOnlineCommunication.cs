@@ -246,31 +246,27 @@ public class ObjectOnlineCommunication : MonoBehaviour
         int myRealColor = NetworkManager.Instance.myRealSelectedChar;
         if (myRealColor == -1) myRealColor = NetworkManager.Instance.myCharaIndex;
 
+        // 自分のデータや別ルームのデータは無視
         if (data.char_index == myRealColor) return;
         if (data.room_id != NetworkManager.Instance.myRoomID) return;
 
-        Vector3 targetPos = new Vector3(data.position_x, data.position_y, 0);
+        Vector3 targetPos = new Vector3(data.position_x, data.position_y, 0f);
 
-        if (ghostObjects.ContainsKey(data.char_index))
+        // 1. ゴースト（受信した最新座標の目印）を更新
+        if (ghostObjects.ContainsKey(data.char_index) && ghostObjects[data.char_index] != null)
         {
             ghostObjects[data.char_index].transform.position = targetPos;
         }
 
-        if (players.ContainsKey(data.char_index))
+        // 2. 相手プレイヤーへ位置・向き・接地状態を反映
+        if (players.ContainsKey(data.char_index) && players[data.char_index] != null)
         {
             GameObject remotePlayerObj = players[data.char_index];
 
             var controller = remotePlayerObj.GetComponent<PlayerController>();
             if (controller != null)
             {
-                controller.TargetPosition = targetPos;
-                controller.isGrounded = data.IsGrounded;
-            }
-
-            var remoteSprite = remotePlayerObj.GetComponent<SpriteRenderer>();
-            if (remoteSprite != null)
-            {
-                remoteSprite.flipX = data.is_flip_x;
+                controller.ApplyNetworkState(targetPos, data.IsGrounded, data.is_flip_x, data.is_dead);
             }
         }
     }

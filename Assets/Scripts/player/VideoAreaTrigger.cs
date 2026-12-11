@@ -1,64 +1,52 @@
 using UnityEngine;
-using static UnityEngine.Rendering.DebugUI;
 
 public class VideoAreaTrigger : MonoBehaviour
 {
     [Header("表示する操作説明パネル")]
-    [SerializeField] public GameObject guidePanelObject;
-    [SerializeField] public GameObject guidePanelObject2;
+    [SerializeField] private GameObject guidePanelObject;
+    [SerializeField] private GameObject guidePanelObject2;
 
+    [Header("表示済みフラグ")]
+    [SerializeField] public bool hasExplanation = false;
 
-    [Header("表示or非表示")]
-
-    [SerializeField]public bool hasExplanation = false;
-
-    private string cha = "";
-
+    [Header("判定対象レイヤー")]
     [SerializeField] private LayerMask targetLayerFire;
     [SerializeField] private LayerMask targetLayerIce;
-
-    private CommunicationUI controls;
 
     private Animator animator;
     private Animator animator2;
 
-
-    int count = 0;
-
     private void Start()
     {
-        // 起動時はパネルを非表示
-        if (guidePanelObject != null) guidePanelObject.SetActive(false);
+        // 起動時は両方のパネルを非表示にする
+        if (guidePanelObject != null)
+        {
+            guidePanelObject.SetActive(false);
+            animator = guidePanelObject.GetComponent<Animator>();
+        }
 
-        controls = new CommunicationUI();
-        animator = guidePanelObject.GetComponent<Animator>();
-        animator2 = guidePanelObject2.GetComponent<Animator>();
-
-        count = 0;  
-
+        if (guidePanelObject2 != null)
+        {
+            guidePanelObject2.SetActive(false);
+            animator2 = guidePanelObject2.GetComponent<Animator>();
+        }
     }
 
-    void Update()
-    {
-#if UNITY_EDITOR
-
-
-#endif
-    }
     private void OnTriggerEnter2D(Collider2D other)
     {
+        // すでに表示済みなら何もしない
+        if (hasExplanation) return;
 
         PlayerStatus playerStatus = other.GetComponent<PlayerStatus>();
-        if (playerStatus == null) return; // プレイヤーでなければ何もしない
+        if (playerStatus == null) return;
 
-
-        Debug.Log("当たった");
+        Debug.Log($"当たった: {other.name} / char_index={playerStatus.char_index}");
 
         bool isCorrectPlayer = false;
 
         if (playerStatus.char_index == 0)
         {
-            // 火のキャラの場合、相手のレイヤーが 「Player_Fire」 レイヤーに含まれているか判定
+            // 火キャラ：相手のレイヤーが targetLayerFire に含まれるか判定
             if (((1 << other.gameObject.layer) & targetLayerFire) != 0)
             {
                 isCorrectPlayer = true;
@@ -67,76 +55,47 @@ public class VideoAreaTrigger : MonoBehaviour
         }
         else
         {
-            // 氷のキャラの場合、相手のレイヤーが 「Player_Ice」 レイヤーに含まれているか判定
+            // 氷キャラ：相手のレイヤーが targetLayerIce に含まれるか判定
             if (((1 << other.gameObject.layer) & targetLayerIce) != 0)
             {
-                isCorrectPlayer = false;
+                isCorrectPlayer = true; // ← ここを false から true に修正
                 Debug.Log("レイヤー判定一致: 氷プレイヤー");
             }
         }
 
-        // 正しいプレイヤーであればガイドを表示
         if (isCorrectPlayer)
         {
-            // すでに表示済みなら何もしない
-
-
             ShowGuide();
-
-            if (hasExplanation) return;
         }
         else
         {
-
             ShowGuide2();
-
-            if (hasExplanation) return;
         }
-
-
     }
 
     private void ShowGuide()
     {
-      
-       if (count == 0)
-       { 
-            hasExplanation = true;
+        hasExplanation = true;
 
-
-            // パネルを表示
-            if (guidePanelObject != null) guidePanelObject.SetActive(true);
-
-           // animator.SetBool("pushStart",true);
+        if (guidePanelObject != null)
+        {
+            guidePanelObject.SetActive(true);
         }
 
-
-        count++;
-
+        // アニメーションを使う場合は有効化
+        // if (animator != null) animator.SetBool("pushStart", true);
     }
 
     private void ShowGuide2()
     {
+        hasExplanation = true;
 
-        if (count == 0)
+        if (guidePanelObject2 != null)
         {
-            hasExplanation = true;
-
-
-            // パネルを表示
-            if (guidePanelObject != null) guidePanelObject2.SetActive(true);
-
-            // animator.SetBool("pushStart",true);
+            guidePanelObject2.SetActive(true);
         }
 
-
-        count++;
-
+        // アニメーションを使う場合は有効化
+        // if (animator2 != null) animator2.SetBool("pushStart", true);
     }
-
-
 }
-
-
-
-

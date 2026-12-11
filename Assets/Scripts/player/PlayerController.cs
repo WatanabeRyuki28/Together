@@ -77,6 +77,16 @@ public class PlayerController : MonoBehaviour
 
     public bool CanMove { get; set; } = true;
 
+
+    [Header("同期送信の設定")]
+    [Tooltip("送信間隔（秒）。例: 0.05f = 約20回/秒、0.033f = 約30回/秒")]
+    [SerializeField] private float sendInterval = 0.05f;
+
+    [Tooltip("前回送信時からこの距離以上動いたら送る")]
+    [SerializeField] private float moveSendThreshold = 0.03f;
+
+    private float lastSendTime = 0f;
+
     /// <summary>
     /// カメラ演出中など、一時的にプレイヤー操作を停止・再開する
     /// </summary>
@@ -161,11 +171,7 @@ public class PlayerController : MonoBehaviour
             controls.Player.Enable();
         }
 
-        // ネットワークからのプレイヤーデータ受信イベントに登録
-        if (NetworkManager.Instance != null)
-        {
-            NetworkManager.Instance.OnPlayerPosReceived += HandlePlayerPosReceived;
-        }
+       
     }
 
     void OnDisable()
@@ -175,11 +181,7 @@ public class PlayerController : MonoBehaviour
             controls.Player.Disable();
         }
 
-        // イベントの解除
-        if (NetworkManager.Instance != null)
-        {
-            NetworkManager.Instance.OnPlayerPosReceived -= HandlePlayerPosReceived;
-        }
+        
     }
 
     void Start()
@@ -332,10 +334,16 @@ public class PlayerController : MonoBehaviour
         UpdateAnimationParameters(velForAnimAndSound);
         HandleWalkSound(velForAnimAndSound);
 
-        if (Vector2.Distance(transform.position, lastPosition) > PositionSyncThreshold)
+ 
+
+        float movedDistance = Vector2.Distance(transform.position, lastPosition);
+        bool timeElapsed = (Time.time - lastSendTime) >= sendInterval;
+
+        if (timeElapsed && movedDistance >= moveSendThreshold)
         {
             SendPlayerData(transform.position, isGrounded);
             lastPosition = transform.position;
+            lastSendTime = Time.time;
         }
     }
 
@@ -634,17 +642,19 @@ public class PlayerController : MonoBehaviour
     }
 
     // ネットワークから位置や状態データを受け取るメソッド
-    public void ApplyNetworkData(Vector3 targetPos, bool grounded, bool flipX, bool dead)
+
+    public void ApplyNetworkState(Vector3 targetPos, bool grounded, bool flipX, bool dead)
     {
-        TargetPosition = targetPos;
+        TargetPosition = new Vector3(targetPos.x, targetPos.y, transform.position.z);
         isGrounded = grounded;
+        remoteIsDead = dead;
 
         if (spriteRenderer != null)
         {
             spriteRenderer.flipX = flipX;
         }
 
-        // もしネットワーク上で相手が死んでいて、まだ自分も死んでいない扱いなら
+        // 相手が死亡したときの演出同期
         if (dead && !isDead)
         {
             isDead = true;
@@ -656,7 +666,6 @@ public class PlayerController : MonoBehaviour
                 anim.SetBool("isDead", true);
             }
 
-            // 相手が死んだので、自分の画面でも一緒にリトライ演出を流す！
             StartCoroutine(WaitDeathAnimationAndRetry());
         }
     }
@@ -725,10 +734,7 @@ public class PlayerController : MonoBehaviour
                     {
                         isGrounded = true;
 
-                        if (IsLocalPlayer)
-                        {
-                            SendPlayerData(transform.position, true);
-                        }
+                       
                         break;
                     }
                 }
@@ -738,10 +744,7 @@ public class PlayerController : MonoBehaviour
                 isGrounded = false;
                 isOnSlipperyFloor = false;
 
-                if (IsLocalPlayer)
-                {
-                    SendPlayerData(transform.position, false);
-                }
+               
             }
         }
 
@@ -750,7 +753,7 @@ public class PlayerController : MonoBehaviour
 
     #region 送信
 
-    private async void SendPlayerData(Vector3 pos, bool groundedStatus)
+    private void SendPlayerData(Vector3 pos, bool groundedStatus)
     {
         if (networkManager == null) return;
 
@@ -770,20 +773,7 @@ public class PlayerController : MonoBehaviour
         );
     }
 
-    private void HandlePlayerPosReceived(NetMessage msg)
-    {
-        if (IsLocalPlayer) return;
-
-        if (msg.index == this.playerNumber - 1)
-        {
-            ApplyNetworkData(
-                new Vector3(msg.position_x, msg.position_y, transform.position.z),
-                msg.IsGrounded,
-                msg.is_flip_x,
-                msg.is_dead
-            );
-        }
-    }
+    
 
     private async void SendSpawnProjectileEvent(Vector3 pos, float dir, int bulletIndex)
     {
