@@ -27,14 +27,17 @@ public class WarpDoor : MonoBehaviour
     //[SerializeField] private AudioClip warpSound;   // ワープした時の音
 
     [Header("同時押し設定")]
-    [Tooltip("2つのボタンをこの秒数以内に押すと同時押しとみなす")]
+    [Tooltip("ON: 2つのボタン同時押しが必須 / OFF: ボタン1個だけでも開く")]
+    [SerializeField] private bool requireSimultaneousPress = false;
+
+    [Tooltip("2つのボタンをこの秒数以内に押すと同時押しとみなす（requireSimultaneousPressがONの時のみ使用）")]
     [SerializeField] private float simultaneousWindow = 1.0f;
 
-    [Tooltip("同時押し解除後に開いた状態を維持するか（切り替え式）")]
+    [Tooltip("成立後にボタンから離れても開いた状態を維持するか（切り替え式）")]
     [SerializeField] private bool keepOpenAfterSimultaneousPress = true;
 
     [Header("開閉ディレイ設定")]
-    [Tooltip("カメラ演出開始後、扉が開き始めるまでの待機時間（秒）")]
+    [Tooltip("カメラフォーカス使用時、カメラ演出開始から扉が開き始めるまでの待機時間（秒）")]
     [SerializeField] private float openDelay = 0.8f;
 
     [Header("カメラ演出設定（扉が開いた時・切り替え式）")]
@@ -65,7 +68,7 @@ public class WarpDoor : MonoBehaviour
     // 現在押されているスイッチと、そのスイッチが押された時刻（Time.time）
     private readonly Dictionary<FloorSwitch, float> activeSwitchPressTimes = new Dictionary<FloorSwitch, float>();
 
-    // 同時押しが成立して「開いたまま維持」されているか
+    // 成立後に「開いたまま維持」されているか
     private bool isLatchedOpen = false;
 
     // アニメーターのパラメーター名（IsOpen）のハッシュ値
@@ -121,7 +124,7 @@ public class WarpDoor : MonoBehaviour
 
     /// <summary>
     /// 各FloorSwitchから押下状態の変化を受け取る
-    /// 指定秒数（simultaneousWindow）以内に2つ押されたら同時押し成立
+    /// requireSimultaneousPressがOFFなら1個でも成立、ONならsimultaneousWindow以内に2つ押下で成立
     /// </summary>
     public void SetSwitchActive(FloorSwitch floorSwitch, bool isPressed)
     {
@@ -145,11 +148,16 @@ public class WarpDoor : MonoBehaviour
             if (!activeSwitchPressTimes.Remove(floorSwitch)) return;
         }
 
-        bool isSimultaneousPressed = false;
+        bool isConditionMet = false;
 
-        if (activeSwitchPressTimes.Count >= 2)
+        if (!requireSimultaneousPress)
         {
-            // 現在押されているスイッチのうち、直近で押された2つの時間差を確認
+            // ボタン1個だけでも開くモード
+            isConditionMet = activeSwitchPressTimes.Count >= 1;
+        }
+        else if (activeSwitchPressTimes.Count >= 2)
+        {
+            // 2個同時押しが必須のモード
             float latestTime = float.NegativeInfinity;
             float secondLatestTime = float.NegativeInfinity;
 
@@ -169,13 +177,13 @@ public class WarpDoor : MonoBehaviour
             if (secondLatestTime > float.NegativeInfinity)
             {
                 float timeDiff = latestTime - secondLatestTime;
-                isSimultaneousPressed = timeDiff <= simultaneousWindow;
+                isConditionMet = timeDiff <= simultaneousWindow;
 
-                Debug.Log($"ボタン押下時間差: {timeDiff:F2}秒（許容: {simultaneousWindow:F2}秒 / 成立: {isSimultaneousPressed}）");
+                Debug.Log($"ボタン押下時間差: {timeDiff:F2}秒（許容: {simultaneousWindow:F2}秒 / 成立: {isConditionMet}）");
             }
         }
 
-        if (isSimultaneousPressed && keepOpenAfterSimultaneousPress)
+        if (isConditionMet && keepOpenAfterSimultaneousPress)
         {
             isLatchedOpen = true;
 
@@ -189,7 +197,7 @@ public class WarpDoor : MonoBehaviour
         }
 
         bool wasOpen = isOpen;
-        bool shouldBeOpen = isLatchedOpen || isSimultaneousPressed;
+        bool shouldBeOpen = isLatchedOpen || isConditionMet;
 
         SetDoorState(shouldBeOpen);
 
@@ -245,13 +253,15 @@ public class WarpDoor : MonoBehaviour
 
         if (open)
         {
+            bool shouldDelayForCamera = enableCameraEffectOnOpen && useCameraFocusOnOpen && openDelay > 0f;
+
             // 切り替え式で有効な場合のみ、先にカメラ演出を開始
             if (enableCameraEffectOnOpen)
             {
                 TriggerOpenCameraEffect();
             }
 
-            if (openDelay > 0f)
+            if (shouldDelayForCamera)
             {
                 openDoorCoroutine = StartCoroutine(OpenDoorWithDelayCoroutine());
             }
