@@ -3,22 +3,25 @@ using UnityEngine;
 public class VideoAreaTrigger : MonoBehaviour
 {
     [Header("表示する操作説明パネル")]
-    [SerializeField] private GameObject guidePanelObject;
-    [SerializeField] private GameObject guidePanelObject2;
+    [SerializeField] private GameObject guidePanelObject;  // 火キャラ用など
+    [SerializeField] private GameObject guidePanelObject2; // 氷キャラ用など
 
     [Header("表示済みフラグ")]
     [SerializeField] public bool hasExplanation = false;
 
-    [Header("判定対象レイヤー")]
+    [Header("判定対象レイヤー（任意で制限する場合）")]
     [SerializeField] private LayerMask targetLayerFire;
     [SerializeField] private LayerMask targetLayerIce;
+    [SerializeField] private bool checkLayerMask = false;
+
+    [Header("ローカルプレイヤーのみ反応させるか")]
+    [SerializeField] private bool onlyLocalPlayer = true;
 
     private Animator animator;
     private Animator animator2;
 
     private void Start()
     {
-        // 起動時は両方のパネルを非表示にする
         if (guidePanelObject != null)
         {
             guidePanelObject.SetActive(false);
@@ -34,42 +37,33 @@ public class VideoAreaTrigger : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        // すでに表示済みなら何もしない
         if (hasExplanation) return;
 
-        PlayerStatus playerStatus = other.GetComponent<PlayerStatus>();
+        PlayerStatus playerStatus = other.GetComponentInParent<PlayerStatus>();
         if (playerStatus == null) return;
 
-        Debug.Log($"当たった: {other.name} / char_index={playerStatus.char_index}");
+        if (onlyLocalPlayer)
+        {
+            PlayerController pc = other.GetComponentInParent<PlayerController>();
+            if (pc != null && !pc.IsLocalPlayer) return;
+        }
 
-        bool isCorrectPlayer = false;
+        int layer = playerStatus.gameObject.layer;
+        Debug.Log($"[VideoAreaTrigger] 当たった: {playerStatus.name} / layer={LayerMask.LayerToName(layer)} / char_index={playerStatus.char_index}");
 
         if (playerStatus.char_index == 0)
         {
-            // 火キャラ：相手のレイヤーが targetLayerFire に含まれるか判定
-            if (((1 << other.gameObject.layer) & targetLayerFire) != 0)
+            if (!checkLayerMask || ((1 << layer) & targetLayerFire) != 0)
             {
-                isCorrectPlayer = true;
-                Debug.Log("レイヤー判定一致: 炎プレイヤー");
+                ShowGuide();
             }
         }
-        else
+        else if (playerStatus.char_index == 1)
         {
-            // 氷キャラ：相手のレイヤーが targetLayerIce に含まれるか判定
-            if (((1 << other.gameObject.layer) & targetLayerIce) != 0)
+            if (!checkLayerMask || ((1 << layer) & targetLayerIce) != 0)
             {
-                isCorrectPlayer = true; // ← ここを false から true に修正
-                Debug.Log("レイヤー判定一致: 氷プレイヤー");
+                ShowGuide2();
             }
-        }
-
-        if (isCorrectPlayer)
-        {
-            ShowGuide2();
-        }
-        else
-        {
-            ShowGuide();
         }
     }
 
@@ -81,9 +75,6 @@ public class VideoAreaTrigger : MonoBehaviour
         {
             guidePanelObject.SetActive(true);
         }
-
-        // アニメーションを使う場合は有効化
-        // if (animator != null) animator.SetBool("pushStart", true);
     }
 
     private void ShowGuide2()
@@ -94,8 +85,5 @@ public class VideoAreaTrigger : MonoBehaviour
         {
             guidePanelObject2.SetActive(true);
         }
-
-        // アニメーションを使う場合は有効化
-        // if (animator2 != null) animator2.SetBool("pushStart", true);
     }
 }

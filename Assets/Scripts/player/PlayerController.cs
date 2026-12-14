@@ -87,6 +87,8 @@ public class PlayerController : MonoBehaviour
 
     private float lastSendTime = 0f;
 
+    private bool prevRemoteGrounded = true;
+
     /// <summary>
     /// カメラ演出中など、一時的にプレイヤー操作を停止・再開する
     /// </summary>
@@ -674,9 +676,17 @@ public class PlayerController : MonoBehaviour
 
     public void ApplyNetworkState(Vector3 targetPos, bool grounded, bool flipX, bool dead)
     {
+        bool jumped = prevRemoteGrounded && !grounded && (targetPos.y > transform.position.y + 0.05f);
+        prevRemoteGrounded = grounded;
+
         TargetPosition = new Vector3(targetPos.x, targetPos.y, transform.position.z);
         isGrounded = grounded;
         remoteIsDead = dead;
+
+        if (jumped && !dead)
+        {
+            PlayRemoteJumpSound();
+        }
 
         if (spriteRenderer != null)
         {
