@@ -134,7 +134,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   fireBallPrefab: {fileID: 6265272344978182291, guid: 009c0105dde666e47976b694d1a9e76e, type: 3}
-  ballCount: 5
+  ballCount: 3
   spacing: 0.6
   startOffset: 0.6
   rotationSpeed: 90
