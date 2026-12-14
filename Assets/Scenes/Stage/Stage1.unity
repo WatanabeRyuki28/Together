@@ -395,7 +395,8 @@ PrefabInstance:
       propertyPath: m_Name
       value: Box
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 3974107851902208916, guid: 855ff7dc2b4225b4381d46b94303ef83, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
@@ -18030,6 +18031,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   objectId: 1
   isOwnedByLocal: 0
+  snapDistance: 1.5
+  lerpSpeed: 15
 --- !u!114 &1232387628 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 1914160886977923406, guid: 02f56202f48676340bdf0aa9ae318a60, type: 3}

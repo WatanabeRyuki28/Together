@@ -98,20 +98,31 @@ public class SaveManager : MonoBehaviour
 
     public void ResetSaveData()
     {
-        // データを消す
+        // データを初期化
         CurrentSaveData = new SaveData();
 
-        // もし保存されたファイルが存在するなら削除する
-        if (File.Exists(filePath))
+        try
         {
-            File.Delete(filePath);
-            Debug.Log($"セーブファイルを削除し、初期化しました: {filePath}");
+            if (File.Exists(filePath))
+            {
+                // もし読み取り専用になっていたら解除してから削除する
+                File.SetAttributes(filePath, FileAttributes.Normal);
+                File.Delete(filePath);
+                Debug.Log($"セーブファイルを削除し、初期化しました: {filePath}");
+            }
+            else
+            {
+                Debug.Log("セーブファイルが存在しないため、メモリ内のみ初期化しました。");
+            }
         }
-        else
+        catch (System.UnauthorizedAccessException ex)
         {
-            Debug.Log("セーブファイルが存在しないため、メモリ内のみ初期化しました。");
+            Debug.LogWarning($"セーブファイルの削除権限がありませんでした（{filePath}）: {ex.Message}");
         }
-
+        catch (System.IO.IOException ex)
+        {
+            Debug.LogWarning($"セーブファイルの削除中にI/Oエラーが発生しました: {ex.Message}");
+        }
     }
 
 }
