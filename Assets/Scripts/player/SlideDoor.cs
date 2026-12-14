@@ -22,9 +22,10 @@ public class WarpDoor : MonoBehaviour
     // -----------------------------------------------------------------
 
     [Header("Audio Settings (効果音)")]
-    [SerializeField] private AudioClip openSound;   // 扉が開いた時の音
-    //[SerializeField] private AudioClip closeSound;  // 扉が閉じた時の音
-    //[SerializeField] private AudioClip warpSound;   // ワープした時の音
+    [SerializeField] private AudioClip puzzleSolvedSound; // ギミック解除成立時の音
+    [SerializeField] private AudioClip openSound;          // 扉が開き始めるときの音
+    //[SerializeField] private AudioClip closeSound;       // 扉が閉じた時の音
+    //[SerializeField] private AudioClip warpSound;        // ワープした時の音
 
     [Header("同時押し設定")]
     [Tooltip("ON: 2つのボタン同時押しが必須 / OFF: ボタン1個だけでも開く")]
@@ -37,7 +38,7 @@ public class WarpDoor : MonoBehaviour
     [SerializeField] private bool keepOpenAfterSimultaneousPress = true;
 
     [Header("開閉ディレイ設定")]
-    [Tooltip("カメラフォーカス使用時、カメラ演出開始から扉が開き始めるまでの待機時間（秒）")]
+    [Tooltip("カメラフォーカス使用時、解除音・カメラ演出開始から扉が開き始めるまでの待機時間（秒）")]
     [SerializeField] private float openDelay = 0.8f;
 
     [Header("カメラ演出設定（扉が開いた時・切り替え式）")]
@@ -53,6 +54,8 @@ public class WarpDoor : MonoBehaviour
     [SerializeField] private float cameraMoveSmoothTime = 0.35f;
     [Tooltip("扉中心からのカメラ表示オフセット")]
     [SerializeField] private Vector2 cameraFocusOffset = Vector2.zero;
+    [Tooltip("扉が開いて音が鳴ってから、操作ロックを解除するまでの追加待機時間（秒）")]
+    [SerializeField] private float unlockDelayAfterOpenSound = 0.2f;
     [Tooltip("開いた時のカメラ揺れ強さ（0で揺らさない）")]
     [SerializeField] private float openShakeMagnitude = 0.08f;
     [Tooltip("カメラ揺れの長さ（秒）")]
@@ -85,6 +88,11 @@ public class WarpDoor : MonoBehaviour
     private Coroutine dustCoroutine;
     private Coroutine shutterMoveCoroutine;
     private Coroutine openDoorCoroutine;
+    private Coroutine unlockAfterSoundCoroutine;
+
+    private bool isCameraFocusFinished = false;
+    private bool isDoorOpenedAndSoundPlayed = false;
+    private bool isCameraLockReleased = false;
 
     private static readonly Vector2 OpenShutterLocalPos = new Vector2(0.0f, 0.5533f);
     private static readonly Vector2 ClosedShutterLocalPos = new Vector2(0.0f, -1.14f);
@@ -219,6 +227,17 @@ public class WarpDoor : MonoBehaviour
             openDoorCoroutine = null;
         }
 
+        if (unlockAfterSoundCoroutine != null)
+        {
+            StopCoroutine(unlockAfterSoundCoroutine);
+            unlockAfterSoundCoroutine = null;
+        }
+
+        isCameraFocusFinished = false;
+        isDoorOpenedAndSoundPlayed = false;
+        isCameraLockReleased = true;
+        SetLocalPlayersCameraLock(false);
+
         isLatchedOpen = false;
 
         foreach (FloorSwitch sw in new List<FloorSwitch>(activeSwitchPressTimes.Keys))
@@ -254,6 +273,9 @@ public class WarpDoor : MonoBehaviour
         if (open)
         {
             bool shouldDelayForCamera = enableCameraEffectOnOpen && useCameraFocusOnOpen && openDelay > 0f;
+
+            // ギミック解除の合図音を再生
+            PlaySound(puzzleSolvedSound);
 
             // 切り替え式で有効な場合のみ、先にカメラ演出を開始
             if (enableCameraEffectOnOpen)
@@ -305,8 +327,12 @@ public class WarpDoor : MonoBehaviour
         // 扉の状態に合わせて、当たり判定の性質（壁か、通り抜け可能か）を切り替える
         UpdateColliderState(instant: false);
 
-        // ★開閉音の再生
+        // ★扉が開き始めるときの音を再生
         PlaySound(openSound);
+
+        // 扉が開いて音が鳴ったことを記録し、条件が揃えば操作ロックを解除へ進める
+        isDoorOpenedAndSoundPlayed = true;
+        TryReleaseCameraFocusLock();
     }
 
     private void TriggerOpenCameraEffect()
@@ -326,6 +352,16 @@ public class WarpDoor : MonoBehaviour
 
         if (useCameraFocusOnOpen)
         {
+            isCameraFocusFinished = false;
+            isDoorOpenedAndSoundPlayed = false;
+            isCameraLockReleased = false;
+
+            if (unlockAfterSoundCoroutine != null)
+            {
+                StopCoroutine(unlockAfterSoundCoroutine);
+                unlockAfterSoundCoroutine = null;
+            }
+
             SetLocalPlayersCameraLock(true);
 
             Vector2 focusPos = (Vector2)transform.position + cameraFocusOffset;
@@ -335,10 +371,41 @@ public class WarpDoor : MonoBehaviour
                 cameraMoveSmoothTime,
                 () =>
                 {
-                    SetLocalPlayersCameraLock(false);
+                    isCameraFocusFinished = true;
+                    TryReleaseCameraFocusLock();
                 }
             );
         }
+    }
+
+    private void TryReleaseCameraFocusLock()
+    {
+        if (!useCameraFocusOnOpen || isCameraLockReleased) return;
+
+        // 扉が開いて音が鳴り、かつカメラフォーカス完了を迎えてから解除へ進む
+        if (!isCameraFocusFinished || !isDoorOpenedAndSoundPlayed) return;
+
+        if (unlockDelayAfterOpenSound > 0f)
+        {
+            if (unlockAfterSoundCoroutine == null)
+            {
+                unlockAfterSoundCoroutine = StartCoroutine(ReleaseCameraLockAfterDelayCoroutine());
+            }
+        }
+        else
+        {
+            isCameraLockReleased = true;
+            SetLocalPlayersCameraLock(false);
+        }
+    }
+
+    private IEnumerator ReleaseCameraLockAfterDelayCoroutine()
+    {
+        yield return new WaitForSeconds(unlockDelayAfterOpenSound);
+
+        unlockAfterSoundCoroutine = null;
+        isCameraLockReleased = true;
+        SetLocalPlayersCameraLock(false);
     }
 
     private void SetLocalPlayersCameraLock(bool isLocked)
