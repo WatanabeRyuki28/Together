@@ -39,6 +39,12 @@ public class StageMenuManager : MonoBehaviour
     [Header("カーソル表示のX軸オフセット微調整用")]
     [SerializeField] private float cursorOffsetX = -120f; // ボタンからどれだけ左にズラすか
 
+    [Header("SE（効果音）設定")]
+    [SerializeField] private AudioSource seAudioSource;
+    [SerializeField] private AudioClip moveSeClip;    // カーソル移動時
+    [SerializeField] private AudioClip submitSeClip;  // 決定・開く時
+    [SerializeField] private AudioClip cancelSeClip;  // キャンセル・閉じる時
+
     private bool isNavigating = false;
 
     [Header("画面左上のメニューボタン")]
@@ -95,19 +101,18 @@ public class StageMenuManager : MonoBehaviour
 
     [SerializeField] public GameObject Mask;
 
-    [SerializeField]  GameObject ExplanationPanel;
+    [SerializeField] GameObject ExplanationPanel;
 
     public bool m_Explanation_flag;
 
     private bool justClosedExplanation = false;
-
-
 
     [SerializeField] private Animator circleAnimator; // 円アニメーションを制御するAnimator
     [SerializeField] private float waitAfterClose = 0.5f; // 円が閉じた後に少し待つ時間（秒）
     public bool isIntroPlaying { get; private set; } = true;
 
     private PlayerController playerController;
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -115,6 +120,11 @@ public class StageMenuManager : MonoBehaviour
             Destroy(Instance.gameObject);
         }
         Instance = this;
+
+        if (seAudioSource == null)
+        {
+            seAudioSource = GetComponent<AudioSource>();
+        }
 
         controls = new CommunicationUI();
     }
@@ -139,30 +149,31 @@ public class StageMenuManager : MonoBehaviour
 
     private void Start()
     {
-
         if (firstmenuPanel != null) firstmenuPanel.SetActive(false);
         if (confirmationPanel != null) confirmationPanel.SetActive(false);
 
         Time.timeScale = 1f;
-        if (menuOpenButton != null) menuOpenButton.interactable = true;
+        if (menuOpenButton != null)
+        {
+            menuOpenButton.interactable = true;
+            menuOpenButton.onClick.AddListener(OnMenuOpenButtonClicked);
+        }
 
         InitializeStageStarDisplay();
 
         ExplanationPanel.SetActive(false);
-
 
         if (isRetry)
         {
             Debug.Log("リトライ");
             StartCoroutine(OpenRetryCircleRoutine());
         }
-
         else if (stageNameText != null)
         {
             Mask.SetActive(false);
             stageNameText.gameObject.SetActive(true);
             if (LoadText != null) LoadText.gameObject.SetActive(true);
-            if (Image != null) Image.SetActive(true);
+            if (Image != null) Image.gameObject.SetActive(true);
             if (panel != null) panel.SetActive(true);
 
             int displayStageNumber = currentStageStageIndex + 1;
@@ -171,6 +182,33 @@ public class StageMenuManager : MonoBehaviour
 
             StartCoroutine(AnimateStageNameRoutine());
         }
+    }
+
+    private void PlaySe(AudioClip clip)
+    {
+        if (clip == null) return;
+
+        if (seAudioSource != null)
+        {
+            seAudioSource.PlayOneShot(clip);
+        }
+        else
+        {
+            Camera mainCam = Camera.main;
+            if (mainCam != null)
+            {
+                AudioSource.PlayClipAtPoint(clip, mainCam.transform.position);
+            }
+        }
+    }
+
+    private void OnMenuOpenButtonClicked()
+    {
+        if (currentMenuState == MenuState.Closed)
+        {
+            PlaySe(submitSeClip);
+        }
+        ToggleMenu();
     }
 
     private IEnumerator OpenRetryCircleRoutine()
@@ -200,12 +238,14 @@ public class StageMenuManager : MonoBehaviour
             if (currentMenuState == MenuState.Closed)
             {
                 // プレイ画面のときだけ、メニューを開く
+                PlaySe(submitSeClip);
                 ToggleMenu();
                 return;
             }
             else if (currentMenuState == MenuState.FirstMenu)
             {
-                // もし「1枚目のメニュー」を開いているときにスタートボタンを押したら閉じるようにしたい場合はここに入れる
+                // 1枚目のメニューを開いているときにスタートボタンを押したら閉じる
+                PlaySe(cancelSeClip);
                 ToggleMenu();
                 return;
             }
@@ -250,29 +290,62 @@ public class StageMenuManager : MonoBehaviour
         // 決定ボタン（Aボタン）
         if (controls.SecondMenu.Submit.triggered)
         {
+            PlaySelectionSeImmediate();
             StartCoroutine(ExecuteSelectionWithDelay());
             return;
         }
     }
+
+    private void PlaySelectionSeImmediate()
+    {
+        if (currentMenuState == MenuState.FirstMenu)
+        {
+            if (currentFirstIndex == 3)
+            {
+                PlaySe(cancelSeClip); // 閉じる
+            }
+            else
+            {
+                PlaySe(submitSeClip); // ギミック説明・退出する・リトライ
+            }
+        }
+        else if (currentMenuState == MenuState.FinalMenu)
+        {
+            if (currentConfirmIndex == 0)
+            {
+                PlaySe(submitSeClip); // はい
+            }
+            else
+            {
+                PlaySe(cancelSeClip); // いいえ
+            }
+        }
+    }
+
     private IEnumerator ExecuteSelectionWithDelay()
     {
         yield return null; // 1フレーム待つ
         ExecuteSelection();
     }
+
     // 横移動の数値に基づいてカーソルを切り替える
     private void HandleHorizontalNavigation(float direction)
     {
+        bool moved = false;
+
         if (currentMenuState == MenuState.FirstMenu)
         {
             // 左移動
             if (direction < -0.5f && currentFirstIndex > 0)
             {
                 currentFirstIndex--;
+                moved = true;
             }
             // 右移動
             else if (direction > 0.5f && currentFirstIndex < 3)
             {
                 currentFirstIndex++;
+                moved = true;
             }
         }
         else if (currentMenuState == MenuState.FinalMenu)
@@ -280,14 +353,20 @@ public class StageMenuManager : MonoBehaviour
             if (direction < -0.5f && currentConfirmIndex == 1)
             {
                 currentConfirmIndex = 0; // 「はい」へ
+                moved = true;
             }
             else if (direction > 0.5f && currentConfirmIndex == 0)
             {
                 currentConfirmIndex = 1; // 「いいえ」へ
+                moved = true;
             }
         }
 
-        UpdateCursorPositions();
+        if (moved)
+        {
+            PlaySe(moveSeClip);
+            UpdateCursorPositions();
+        }
     }
 
     // Aボタンが押されたときの実行処理
@@ -299,7 +378,7 @@ public class StageMenuManager : MonoBehaviour
             {
                 m_Explanation_flag = true;
                 OpenExplanation();
-                
+
                 Debug.Log("ギミック説明が選択されました");
             }
             else if (currentFirstIndex == 1)
@@ -376,13 +455,12 @@ public class StageMenuManager : MonoBehaviour
         if (firstmenuPanel != null) firstmenuPanel.SetActive(true);
         if (confirmationPanel != null) confirmationPanel.SetActive(true);
 
-        
         if (yesButton != null) yesButton.interactable = true;
 
-        //  自分がまだ押していないフラグ
+        // 自分がまだ押していないフラグ
         myExitVote = false;
 
-        //  テキストを「0/2」
+        // テキストを「0/2」
         UpdateExitStatusUI();
 
         controls.SecondMenu.Enable();
@@ -411,6 +489,7 @@ public class StageMenuManager : MonoBehaviour
 
     public void CloseExplanation()
     {
+        PlaySe(cancelSeClip);
         m_Explanation_flag = false;
         justClosedExplanation = true;
 
@@ -425,7 +504,7 @@ public class StageMenuManager : MonoBehaviour
         UpdateCursorPositions();
     }
 
-    // カーソル位置の更新処理（エラーの起きていた古い変数をすべて排除）
+    // カーソル位置の更新処理
     private void UpdateCursorPositions()
     {
         // 1枚目メインメニューのアクティブ時
@@ -508,8 +587,8 @@ public class StageMenuManager : MonoBehaviour
         {
             int myIndex = NetworkManager.Instance.myRealSelectedChar;
             if (myIndex == -1) myIndex = NetworkManager.Instance.myCharaIndex;
-            
-            NetworkManager.Instance.SendMenuRetry(myIndex); 
+
+            NetworkManager.Instance.SendMenuRetry(myIndex);
         }
 
         CheckBothPlayersReadyToRetry();
@@ -529,13 +608,12 @@ public class StageMenuManager : MonoBehaviour
 
         remoteExitVote = true; // 相手が「はい」を押した場合のみ立てる
 
-        // UIを更新する 
+        // UIを更新する
         UpdateExitStatusUI();
 
         // 全員揃ったか判定
         CheckBothPlayersReadyToExit();
     }
-
 
     public void ReceiveRetryReady(int senderIndex)
     {
@@ -566,7 +644,6 @@ public class StageMenuManager : MonoBehaviour
 
     public void ReceiveExitCancel(int senderIndex)
     {
-
         int myIndex = -1;
         if (NetworkManager.Instance != null)
         {
@@ -580,7 +657,6 @@ public class StageMenuManager : MonoBehaviour
         remoteExitVote = false;
         UpdateExitStatusUI();
     }
-
 
     private void CheckBothPlayersReadyToRetry()
     {
@@ -599,11 +675,6 @@ public class StageMenuManager : MonoBehaviour
 
     public IEnumerator RetrySequenceRoutine(bool isFromDeath)
     {
-       /* Time.timeScale = 1f;
-        if(isFromDeath)yield return new WaitForSecondsRealtime(waitAfterClose);
-*/
-        
-
         if (SaveManager.Instance != null)
         {
             string targetItemId = ItemIdPrefix + currentStageStageIndex;
@@ -623,7 +694,6 @@ public class StageMenuManager : MonoBehaviour
 
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
-
 
     private void UpdateExitStatusUI()
     {
@@ -651,7 +721,6 @@ public class StageMenuManager : MonoBehaviour
         if (myExitVote && remoteExitVote && !isExitingScene)
         {
             isExitingScene = true;
-            
 
             // 獲得スターの取り消し処理
             if (SaveManager.Instance != null)
@@ -731,7 +800,6 @@ public class StageMenuManager : MonoBehaviour
 
         controls.Player.Disable();
         controls.SecondMenu.Enable();
-        //controls.FinalMenu.Disable();
 
         currentFirstIndex = 1;
         UpdateCursorPositions();
@@ -776,6 +844,7 @@ public class StageMenuManager : MonoBehaviour
         // 現在アクティブなシーン（ステージ）を再読み込み
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
+
     private void InitializeStageStarDisplay()
     {
         if (starUIPanel == null) return;
@@ -870,7 +939,6 @@ public class StageMenuManager : MonoBehaviour
 
     private IEnumerator AnimateStageNameRoutine()
     {
-
         isIntroPlaying = true;
         yield return new WaitForSecondsRealtime(0.5f);
 
@@ -904,14 +972,17 @@ public class StageMenuManager : MonoBehaviour
         Image.SetActive(false);
         panel.SetActive(false);
 
-      isIntroPlaying = false;
-      
+        isIntroPlaying = false;
 
         Debug.Log("3秒間のアニメーションが終了したため、テキストを非表示にしました。");
     }
 
     private void OnDestroy()
     {
+        if (menuOpenButton != null)
+        {
+            menuOpenButton.onClick.RemoveListener(OnMenuOpenButtonClicked);
+        }
         Time.timeScale = 1f;
     }
 }
