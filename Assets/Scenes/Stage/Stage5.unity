@@ -35730,7 +35730,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3150921301278805307, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 4.02
+      value: 3.91
       objectReference: {fileID: 0}
     - target: {fileID: 3150921301278805307, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_LocalPosition.z
@@ -37443,7 +37443,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3150921301278805307, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 3.98
+      value: 3.91
       objectReference: {fileID: 0}
     - target: {fileID: 3150921301278805307, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_LocalPosition.z
@@ -37495,7 +37495,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7348647308316026528, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -39681,6 +39681,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7138431650641959195, guid: e3db2ec7c2302db4289af537d3fb4c54, type: 3}
       propertyPath: enableCameraEffectOnOpen
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7138431650641959195, guid: e3db2ec7c2302db4289af537d3fb4c54, type: 3}
+      propertyPath: requireSimultaneousPress
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7138431650641959195, guid: e3db2ec7c2302db4289af537d3fb4c54, type: 3}

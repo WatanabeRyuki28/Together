@@ -95,6 +95,12 @@ public class ObjectOnlineCommunication : MonoBehaviour
                     myStartPos = new Vector3(-1.5f, -1.5f, 0f);
                     opponentStartPos = new Vector3(1.5f, -1.5f, 0f);
                 }
+                else if (currentSceneName == "Stage7"
+                         || currentSceneName == "Stage8")
+                {
+                    myStartPos = new Vector3(-9.2f, -1.5f, 0f);
+                    opponentStartPos = new Vector3(-3.8f, -1.5f, 0f);
+                }
             }
             else
             {
@@ -120,6 +126,12 @@ public class ObjectOnlineCommunication : MonoBehaviour
                 {
                     myStartPos = new Vector3(1.5f, -1.5f, 0f);
                     opponentStartPos = new Vector3(-1.5f, -1.5f, 0f);
+                }
+                else if (currentSceneName == "Stage7"
+                        || currentSceneName == "Stage8")
+                {
+                    myStartPos = new Vector3(-3.8f, -1.5f, 0f);
+                    opponentStartPos = new Vector3(-9.2f, -1.5f, 0f);
                 }
             }
 
@@ -310,6 +322,9 @@ public class ObjectOnlineCommunication : MonoBehaviour
                             {
                                 remoteAnim.SetTrigger("Attack");
                             }
+
+                            // 追加：相手プレイヤーの射撃SEを再生
+                            pc.PlayRemoteShootSound();
                         }
                     }
                 }
@@ -326,6 +341,7 @@ public class ObjectOnlineCommunication : MonoBehaviour
             // 通常の動的オブジェクトの位置更新
             targetObj.UpdatePositionFromNetwork(targetPos);
         }
+
     }
 
     /// <summary>

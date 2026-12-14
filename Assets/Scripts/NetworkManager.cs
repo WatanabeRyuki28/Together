@@ -214,7 +214,7 @@ public class NetworkManager : MonoBehaviour
         ws.OnMessage += (bytes) =>
         {
             var msg = System.Text.Encoding.UTF8.GetString(bytes);
-            print("受信メッセージ：" + msg);
+            //print("受信メッセージ：" + msg);
 
             DispatchMessage(msg);
         };
