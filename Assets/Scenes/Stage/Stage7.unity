@@ -493,7 +493,7 @@ MonoBehaviour:
   offsetY_Down: -1
   offsetChangeSpeed: 2
   fallThresholdY: 1.5
-  minX: -2.2
+  minX: 0.45
   maxX: 122.1
   minY: 3.7
   maxY: 15
@@ -4569,7 +4569,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3150921301278805307, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -2.26
+      value: -2.37
       objectReference: {fileID: 0}
     - target: {fileID: 3150921301278805307, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_LocalPosition.z
@@ -4621,7 +4621,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7348647308316026528, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8252285744284504781, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_Sprite

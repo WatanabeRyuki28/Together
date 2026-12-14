@@ -164,25 +164,46 @@ public class PlayerController : MonoBehaviour
         controls = new CommunicationUI();
     }
 
-    void OnEnable()
+    private void OnEnable()
     {
         if (IsLocalPlayer && controls != null)
         {
             controls.Player.Enable();
         }
 
-       
+        if (NetworkManager.Instance != null)
+        {
+            NetworkManager.Instance.OnSpawnProjectile += HandleRemoteSpawnProjectile;
+        }
     }
 
-    void OnDisable()
+    private void OnDisable()
     {
         if (controls != null)
         {
             controls.Player.Disable();
         }
 
-        
+        if (NetworkManager.Instance != null)
+        {
+            NetworkManager.Instance.OnSpawnProjectile -= HandleRemoteSpawnProjectile;
+        }
     }
+
+    private void HandleRemoteSpawnProjectile(NetMessage msg)
+    {
+        // 自分が撃った弾の通知は無視し、相手プレイヤーの弾のときだけ音を鳴らす
+        if (IsLocalPlayer) return;
+        if (NetworkManager.Instance != null && !string.IsNullOrEmpty(msg.name_id) && msg.name_id == NetworkManager.Instance.myPlayerId)
+        {
+            return;
+        }
+
+        // 複数プレイヤーがいる場合は char_index などで自分のキャラ宛てか確認する
+        PlayRemoteShootSound();
+    }
+
+    
 
     void Start()
     {
@@ -214,23 +235,30 @@ public class PlayerController : MonoBehaviour
 
     void Update()
     {
-        if (isDead) return; // 死亡時は入力を一切受け付けない
+        if (isDead)
+        {
+            if (IsLocalPlayer && networkManager != null && (Time.time - lastSendTime) >= sendInterval)
+            {
+                SendPlayerData(transform.position, isGrounded);
+                lastSendTime = Time.time;
+            }
+            return;
+        }
 
         if (!IsLocalPlayer)
         {
             if (rb != null) rb.velocity = Vector2.zero;
 
             Vector3 previousPosition = transform.position;
+            bool wasGrounded = isGrounded;
 
             float distanceToTarget = Vector2.Distance(transform.position, TargetPosition);
             if (distanceToTarget > 2.0f)
             {
-                // ズレが大きすぎる場合は一気にワープ（スナップ）
                 transform.position = TargetPosition;
             }
             else
             {
-                // フレームレートに依存しない滑らかな補間（Lerp）
                 transform.position = Vector3.Lerp(transform.position, TargetPosition, 15f * Time.deltaTime);
             }
 
@@ -238,12 +266,13 @@ public class PlayerController : MonoBehaviour
                 ? (Vector2)((transform.position - previousPosition) / Time.deltaTime)
                 : Vector2.zero;
 
-            UpdateAnimationParametersForRemote(simulatedVelocity, this.isGrounded, remoteIsDead);
-
-            if (audioSource != null && audioSource.isPlaying && audioSource.clip == walkSound)
+            if (wasGrounded && !isGrounded && simulatedVelocity.y > 0.5f)
             {
-                audioSource.Stop();
+                PlayRemoteJumpSound();
             }
+
+            UpdateAnimationParametersForRemote(simulatedVelocity, this.isGrounded, remoteIsDead);
+            UpdateRemoteWalkSound(simulatedVelocity);
             return;
         }
 
@@ -606,7 +635,7 @@ public class PlayerController : MonoBehaviour
     /// </summary>
     public void Die()
     {
-        if (isDead) return; // すでに死んでいたら二重実行を防ぐ
+        if (isDead) return;
 
         isDead = true;
         CanMove = false;
@@ -805,5 +834,38 @@ public class PlayerController : MonoBehaviour
         anim.SetBool("isGround", remoteIsGrounded);
         anim.SetFloat("yVelocity", simulatedVelocity.y);
         anim.SetBool("isDead", isRemoteDead);
+    }
+
+    // 相手プレイヤーのアクション同期から呼び出す想定のメソッド
+    public void PlayRemoteShootSound()
+    {
+        if (IsLocalPlayer || audioSource == null || shootSound == null) return;
+        audioSource.PlayOneShot(shootSound);
+    }
+
+    public void PlayRemoteJumpSound()
+    {
+        if (IsLocalPlayer || audioSource == null || jumpSound == null) return;
+        audioSource.PlayOneShot(jumpSound);
+    }
+
+    private void UpdateRemoteWalkSound(Vector2 simulatedVelocity)
+    {
+        if (IsLocalPlayer || audioSource == null || walkSound == null) return;
+
+        float speed = Mathf.Abs(simulatedVelocity.x);
+        if (!isDead && isGrounded && speed > RemoteSpeedThreshold)
+        {
+            if (!audioSource.isPlaying || audioSource.clip != walkSound)
+            {
+                audioSource.clip = walkSound;
+                audioSource.loop = true;
+                audioSource.Play();
+            }
+        }
+        else if (audioSource.isPlaying && audioSource.clip == walkSound)
+        {
+            audioSource.Stop();
+        }
     }
 }
