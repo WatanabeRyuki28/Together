@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8344835774389166097}
   - component: {fileID: 7604123354148609012}
   - component: {fileID: 9075767823330663864}
+  - component: {fileID: 159762418897515387}
   m_Layer: 0
   m_Name: "\u8DB3\u5834"
   m_TagString: MovingPlatform
@@ -158,3 +159,16 @@ Rigidbody2D:
   m_SleepingMode: 1
   m_CollisionDetection: 0
   m_Constraints: 7
+--- !u!114 &159762418897515387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6499696963601935649}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 26298c0b12c18284db2a36a47e9fe0b9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  gimmick: {fileID: 0}
