@@ -17534,11 +17534,11 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 220494393517097945, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 718427045272959155, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1024661297586032420, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_IsActive
@@ -17610,7 +17610,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6813979387239198510, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 7348647308316026528, guid: 56b2005dae292ec4fab64f6a0efd90e6, type: 3}
       propertyPath: m_Name
