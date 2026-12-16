@@ -39615,6 +39615,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: -1137588960314788477, guid: e3db2ec7c2302db4289af537d3fb4c54, type: 3}
+      propertyPath: m_audioClip
+      value: 
+      objectReference: {fileID: 0}
     - target: {fileID: 471798601791737113, guid: e3db2ec7c2302db4289af537d3fb4c54, type: 3}
       propertyPath: m_Name
       value: "\u30B7\u30E3\u30C3\u30BF\u30FC"
