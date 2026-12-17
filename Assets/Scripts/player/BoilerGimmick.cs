@@ -39,6 +39,8 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
     [Header("Snakeモード用（通過点リスト）")]
     [Tooltip("順番に通るローカル座標のリスト（要素0が開始位置になる想定）")]
     [SerializeField] private List<Vector3> waypoints = new List<Vector3>();
+
+    [Header("共通の移動オプション（Linear / Snake 両対応）")]
     [Tooltip("終点まで到達したら最初に戻るか")]
     [SerializeField] private bool loopToStart = false;
     [Tooltip("チャージが0になったら逆順で戻るか（1回以上チャージされた後のみ有効）")]
@@ -57,6 +59,9 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
     private float fireHitTimer = 0f;
     private bool wasZeroBefore = true;
     private bool hasEverCharged = false;
+
+    // Linearモード用：trueならendPositionへ、falseならstartPositionへ向かう
+    private bool linearMovingForward = true;
 
     private int currentWaypointIndex = 0;
 
@@ -82,6 +87,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         if (movingPlatform != null)
         {
             startPosition = movingPlatform.localPosition;
+            linearMovingForward = true;
 
             if (waypoints.Count == 0)
             {
@@ -358,14 +364,37 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
 
     private void UpdateLinearPlatform(bool hasCharge)
     {
-        // チャージがあるときだけ endPosition へ進み、切れたらその場で停止（続きは再チャージから）
-        if (!hasCharge) return;
+        if (hasCharge)
+        {
+            Vector3 targetPos = linearMovingForward ? endPosition : startPosition;
+            movingPlatform.localPosition = Vector3.MoveTowards(
+                movingPlatform.localPosition,
+                targetPos,
+                moveSpeed * Time.fixedDeltaTime
+            );
 
-        movingPlatform.localPosition = Vector3.MoveTowards(
-            movingPlatform.localPosition,
-            endPosition,
-            moveSpeed * Time.fixedDeltaTime
-        );
+            if (Vector3.Distance(movingPlatform.localPosition, targetPos) < WaypointArriveThreshold)
+            {
+                if (loopToStart)
+                {
+                    linearMovingForward = !linearMovingForward;
+                }
+            }
+        }
+        else if (reverseWhenEmpty && hasEverCharged)
+        {
+            movingPlatform.localPosition = Vector3.MoveTowards(
+                movingPlatform.localPosition,
+                startPosition,
+                moveSpeed * Time.fixedDeltaTime
+            );
+
+            if (Vector3.Distance(movingPlatform.localPosition, startPosition) < WaypointArriveThreshold)
+            {
+                linearMovingForward = true;
+            }
+        }
+        // reverseWhenEmpty が false の場合はその場で停止し、再チャージ時に続きから再開する
     }
 
     private void UpdateSnakePlatform(bool hasCharge)
