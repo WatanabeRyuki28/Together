@@ -133,6 +133,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   objectId: 0
   isOwnedByLocal: 0
+  snapDistance: 1.5
+  lerpSpeed: 15
 --- !u!114 &6602150439703097960
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -148,10 +150,11 @@ MonoBehaviour:
   currentStatus: 0
   floatAmplitude: 0.1
   floatFrequency: 3
+  exitInertiaMultiplier: 1
   respawnPosition: {x: 0, y: 0, z: 0}
   respawnDelay: 1.5
   pushSound: {fileID: 8300000, guid: f2eaf613d95133743898a8771160cb92, type: 3}
-  fireEffect: {fileID: 7251879486380165639, guid: c2f6a8962aac3814aa56cb9647c93470, type: 3}
+  fireEffect: {fileID: 7251879486380165639, guid: 119d8c132b975864db453708a868b07c, type: 3}
 --- !u!212 &3328662985868542169
 SpriteRenderer:
   m_ObjectHideFlags: 0

@@ -101,6 +101,17 @@ public class ObjectOnlineCommunication : MonoBehaviour
                     myStartPos = new Vector3(-9.2f, -1.5f, 0f);
                     opponentStartPos = new Vector3(-3.8f, -1.5f, 0f);
                 }
+                else if (currentSceneName == "Stage9")
+                {
+                    myStartPos = new Vector3(-4.36f, -1.75016f, 0f);
+                    opponentStartPos = new Vector3(-2.02f, -1.75016f, 0f);
+                }
+                else if (currentSceneName == "Stage10")
+                {
+                    myStartPos = new Vector3(-9.043864f, -1.603868f, 0f);
+                    opponentStartPos = new Vector3(-4.36f, -1.603868f, 0f);
+                }
+
             }
             else
             {
@@ -132,6 +143,16 @@ public class ObjectOnlineCommunication : MonoBehaviour
                 {
                     myStartPos = new Vector3(-3.8f, -1.5f, 0f);
                     opponentStartPos = new Vector3(-9.2f, -1.5f, 0f);
+                }
+                else if (currentSceneName == "Stage9")
+                {
+                    myStartPos = new Vector3(-2.02f, -1.75016f, 0f);
+                    opponentStartPos = new Vector3(-4.36f, -1.75016f, 0f);
+                }
+                else if (currentSceneName == "Stage10")
+                {
+                    myStartPos = new Vector3(-4.36f, -1.603868f, 0f);
+                    opponentStartPos = new Vector3(-9.043864f, -1.603868f, 0f);
                 }
             }
 
