@@ -37,27 +37,52 @@ public class CameraFollow2D : MonoBehaviour
     private float lastFollowedY;
     private Vector3 debugFinalTarget;
 
-    // 一時フォーカス・シェイク制御用
+    // 一時フォーカス・ゾーンフォーカス・シェイク制御用
     private bool isTemporaryFocusActive = false;
     private Vector3 temporaryFocusTarget;
     private float temporaryFocusSmoothTime = 0.35f;
     private Coroutine temporaryFocusCoroutine;
+
+    private bool isZoneFocusActive = false;
+    private Transform zoneFocusTarget;
+    private Vector3 zoneFixedPosition;
+    private bool useZoneTargetTransform = false;
 
     private Vector2 currentShakeOffset = Vector2.zero;
     private Coroutine shakeCoroutine;
 
     void FixedUpdate()
     {
-        if (player1 == null && !isTemporaryFocusActive) return;
+        if (player1 == null && !isTemporaryFocusActive && !isZoneFocusActive) return;
 
         Vector3 desiredBasePos;
 
         if (isTemporaryFocusActive)
         {
-            // フォーカス中は指定座標（扉など）を目標にする
+            // 一時フォーカス中は指定座標を目標にする
             desiredBasePos = new Vector3(
                 Mathf.Clamp(temporaryFocusTarget.x, minX, maxX),
                 Mathf.Clamp(temporaryFocusTarget.y, minY, maxY),
+                transform.position.z
+            );
+
+            debugFinalTarget = desiredBasePos;
+            debugFinalTarget.z = 0f;
+
+            float focusX = Mathf.SmoothDamp(transform.position.x, desiredBasePos.x, ref currentVelocity.x, temporaryFocusSmoothTime, Mathf.Infinity, Time.fixedDeltaTime);
+            float focusY = Mathf.SmoothDamp(transform.position.y, desiredBasePos.y, ref currentVelocity.y, temporaryFocusSmoothTime, Mathf.Infinity, Time.fixedDeltaTime);
+            desiredBasePos = new Vector3(focusX, focusY, transform.position.z);
+        }
+        else if (isZoneFocusActive)
+        {
+            // 通過トリガーによる固定/追従フォーカス中
+            Vector3 focusPoint = useZoneTargetTransform && zoneFocusTarget != null
+                ? zoneFocusTarget.position
+                : zoneFixedPosition;
+
+            desiredBasePos = new Vector3(
+                Mathf.Clamp(focusPoint.x, minX, maxX),
+                Mathf.Clamp(focusPoint.y, minY, maxY),
                 transform.position.z
             );
 
@@ -123,6 +148,65 @@ public class CameraFollow2D : MonoBehaviour
 
         // シェイクオフセットを最終座標に反映
         transform.position = desiredBasePos + new Vector3(currentShakeOffset.x, currentShakeOffset.y, 0f);
+    }
+
+    /// <summary>
+    /// 指定Transformへカメラを切り替える（プレイヤーに戻るまで維持）
+    /// </summary>
+    public void EnterZoneFocus(Transform targetTransform, float moveSmoothTime = 0.35f)
+    {
+        if (targetTransform == null) return;
+
+        if (temporaryFocusCoroutine != null)
+        {
+            StopCoroutine(temporaryFocusCoroutine);
+            temporaryFocusCoroutine = null;
+            isTemporaryFocusActive = false;
+        }
+
+        zoneFocusTarget = targetTransform;
+        useZoneTargetTransform = true;
+        temporaryFocusSmoothTime = Mathf.Max(0.05f, moveSmoothTime);
+        isZoneFocusActive = true;
+        currentVelocity = Vector3.zero;
+    }
+
+    /// <summary>
+    /// 指定座標へカメラを切り替える（プレイヤーに戻るまで維持）
+    /// </summary>
+    public void EnterZoneFocus(Vector2 worldPosition, float moveSmoothTime = 0.35f)
+    {
+        if (temporaryFocusCoroutine != null)
+        {
+            StopCoroutine(temporaryFocusCoroutine);
+            temporaryFocusCoroutine = null;
+            isTemporaryFocusActive = false;
+        }
+
+        zoneFixedPosition = new Vector3(worldPosition.x, worldPosition.y, transform.position.z);
+        useZoneTargetTransform = false;
+        temporaryFocusSmoothTime = Mathf.Max(0.05f, moveSmoothTime);
+        isZoneFocusActive = true;
+        currentVelocity = Vector3.zero;
+    }
+
+    /// <summary>
+    /// プレイヤー追従へ戻す
+    /// </summary>
+    public void ExitZoneFocus(float moveSmoothTime = 0.35f)
+    {
+        if (!isZoneFocusActive) return;
+
+        isZoneFocusActive = false;
+        zoneFocusTarget = null;
+        temporaryFocusSmoothTime = Mathf.Max(0.05f, moveSmoothTime);
+
+        if (player1 != null)
+        {
+            lastFollowedY = player1.position.y;
+            currentOffsetY = offsetY_Up;
+        }
+        currentVelocity = Vector3.zero;
     }
 
     /// <summary>
