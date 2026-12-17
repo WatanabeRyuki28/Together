@@ -39,9 +39,11 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
     [Header("Snakeモード用（通過点リスト）")]
     [Tooltip("順番に通るローカル座標のリスト（要素0が開始位置になる想定）")]
     [SerializeField] private List<Vector3> waypoints = new List<Vector3>();
+
+    [Header("共通の移動オプション（Linear / Snake 両対応）")]
     [Tooltip("終点まで到達したら最初に戻るか")]
     [SerializeField] private bool loopToStart = false;
-    [Tooltip("チャージが0になったら逆順で戻るか")]
+    [Tooltip("チャージが0になったら逆順で戻るか（1回以上チャージされた後のみ有効）")]
     [SerializeField] private bool reverseWhenEmpty = false;
 
     [Header("メーター（UI）の設定")]
@@ -56,6 +58,10 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
     private bool isHitByFire = false;
     private float fireHitTimer = 0f;
     private bool wasZeroBefore = true;
+    private bool hasEverCharged = false;
+
+    // Linearモード用：trueならendPositionへ、falseならstartPositionへ向かう
+    private bool linearMovingForward = true;
 
     private int currentWaypointIndex = 0;
 
@@ -81,6 +87,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         if (movingPlatform != null)
         {
             startPosition = movingPlatform.localPosition;
+            linearMovingForward = true;
 
             if (waypoints.Count == 0)
             {
@@ -171,7 +178,6 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         CarryRidingBoxes(deltaWorld);
     }
 
-
     private void AttachBoxToPlatform(PushableBox box)
     {
         if (box == null || movingPlatform == null) return;
@@ -202,6 +208,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
             box.transform.SetParent(null, true);
         }
     }
+
     private void CarryRidingBoxes(Vector3 deltaWorld)
     {
         if (ridingBoxes.Count == 0) return;
@@ -258,9 +265,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
             Debug.Log($"[BoilerGimmick] 接触終了: box={box.name}, 削除={removed}, 残り={ridingBoxes.Count}");
         }
     }
-    
 
-    
     public void OnInteract(ElementType type)
     {
         if (type == ElementType.Fire)
@@ -317,8 +322,6 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         }
     }
 
-
-
     private void TryAddRidingBoxFromTop(Collision2D collision)
     {
         PushableBox box = collision.collider.GetComponentInParent<PushableBox>();
@@ -343,7 +346,6 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
         }
     }
 
-
     private void UpdatePlatform(bool hasCharge)
     {
         if (movingPlatform == null) return;
@@ -362,12 +364,37 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
 
     private void UpdateLinearPlatform(bool hasCharge)
     {
-        Vector3 targetPosition = hasCharge ? endPosition : startPosition;
-        movingPlatform.localPosition = Vector3.MoveTowards(
-            movingPlatform.localPosition,
-            targetPosition,
-            moveSpeed * Time.fixedDeltaTime
-        );
+        if (hasCharge)
+        {
+            Vector3 targetPos = linearMovingForward ? endPosition : startPosition;
+            movingPlatform.localPosition = Vector3.MoveTowards(
+                movingPlatform.localPosition,
+                targetPos,
+                moveSpeed * Time.fixedDeltaTime
+            );
+
+            if (Vector3.Distance(movingPlatform.localPosition, targetPos) < WaypointArriveThreshold)
+            {
+                if (loopToStart)
+                {
+                    linearMovingForward = !linearMovingForward;
+                }
+            }
+        }
+        else if (reverseWhenEmpty && hasEverCharged)
+        {
+            movingPlatform.localPosition = Vector3.MoveTowards(
+                movingPlatform.localPosition,
+                startPosition,
+                moveSpeed * Time.fixedDeltaTime
+            );
+
+            if (Vector3.Distance(movingPlatform.localPosition, startPosition) < WaypointArriveThreshold)
+            {
+                linearMovingForward = true;
+            }
+        }
+        // reverseWhenEmpty が false の場合はその場で停止し、再チャージ時に続きから再開する
     }
 
     private void UpdateSnakePlatform(bool hasCharge)
@@ -395,8 +422,10 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
                 }
             }
         }
-        else if (reverseWhenEmpty)
+        else if (reverseWhenEmpty && hasEverCharged)
         {
+            if (waypoints.Count <= 1) return;
+
             Vector3 targetPos = waypoints[currentWaypointIndex];
             movingPlatform.localPosition = Vector3.MoveTowards(
                 movingPlatform.localPosition,
@@ -409,6 +438,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
                 currentWaypointIndex--;
             }
         }
+        // reverseWhenEmpty が false の場合はその場で停止し、再チャージ時に続きから再開する
     }
 
     private void UpdateGaugeUI()
@@ -434,6 +464,7 @@ public class BoilerGimmick : MonoBehaviour, IInteractable
 
     private void OnChargeStarted()
     {
+        hasEverCharged = true;
         Debug.Log("チャージが開始されました！");
     }
 
@@ -623,9 +654,5 @@ public class BoilerGimmickEditor : Editor
 
         return spaceRoot.InverseTransformPoint(worldPos);
     }
-
-    
-
-
 }
 #endif
