@@ -49309,9 +49309,9 @@ MonoBehaviour:
   noButtonTransform: {fileID: 1279439733}
   cursorOffsetX: 0
   seAudioSource: {fileID: 0}
-  moveSeClip: {fileID: 0}
-  submitSeClip: {fileID: 0}
-  cancelSeClip: {fileID: 0}
+  moveSeClip: {fileID: 8300000, guid: 300e8313a4145704f8d300ee2d231119, type: 3}
+  submitSeClip: {fileID: 8300000, guid: 09143babd65629f43876bcf1c81b7bc0, type: 3}
+  cancelSeClip: {fileID: 8300000, guid: b52796aa6b6fa774bb3dd0aba8a802f9, type: 3}
   menuOpenButton: {fileID: 484551957}
   yesButtonText: {fileID: 1481441757}
   starUIPanel: {fileID: 1062513416}

@@ -4052,7 +4052,7 @@ Tilemap:
     second:
       serializedVersion: 2
       m_TileIndex: 6
-      m_TileSpriteIndex: 6
+      m_TileSpriteIndex: 8
       m_TileMatrixIndex: 0
       m_TileColorIndex: 0
       m_TileObjectToInstantiateIndex: 65535
@@ -4613,12 +4613,12 @@ Tilemap:
     m_Data: {fileID: 0}
   - m_RefCount: 83
     m_Data: {fileID: 772678410, guid: 28ccf0f0f70445840a58513c919a2887, type: 3}
-  - m_RefCount: 1
-    m_Data: {fileID: -238143314, guid: 28ccf0f0f70445840a58513c919a2887, type: 3}
-  - m_RefCount: 2
-    m_Data: {fileID: 799882765, guid: 28ccf0f0f70445840a58513c919a2887, type: 3}
   - m_RefCount: 0
     m_Data: {fileID: 0}
+  - m_RefCount: 2
+    m_Data: {fileID: 799882765, guid: 28ccf0f0f70445840a58513c919a2887, type: 3}
+  - m_RefCount: 1
+    m_Data: {fileID: -238143314, guid: 28ccf0f0f70445840a58513c919a2887, type: 3}
   - m_RefCount: 163
     m_Data: {fileID: -1517946497, guid: 28ccf0f0f70445840a58513c919a2887, type: 3}
   m_TileMatrixArray:
@@ -4777,9 +4777,9 @@ MonoBehaviour:
   noButtonTransform: {fileID: 1812329884}
   cursorOffsetX: 0
   seAudioSource: {fileID: 601447397}
-  moveSeClip: {fileID: 0}
-  submitSeClip: {fileID: 0}
-  cancelSeClip: {fileID: 0}
+  moveSeClip: {fileID: 8300000, guid: 300e8313a4145704f8d300ee2d231119, type: 3}
+  submitSeClip: {fileID: 8300000, guid: 09143babd65629f43876bcf1c81b7bc0, type: 3}
+  cancelSeClip: {fileID: 8300000, guid: b52796aa6b6fa774bb3dd0aba8a802f9, type: 3}
   menuOpenButton: {fileID: 2118910428}
   yesButtonText: {fileID: 261662237}
   starUIPanel: {fileID: 2118910429}
