@@ -11,10 +11,6 @@ public class BoilerPlatformRelay : MonoBehaviour
             gimmick = GetComponentInParent<BoilerGimmick>();
         }
 
-        if (gimmick == null)
-        {
-            Debug.LogError($"[Relay] BoilerGimmick ‚ªŒ©‚Â‚©‚è‚Ü‚¹‚ñ: {gameObject.name}");
-        }
     }
 
     private void OnCollisionEnter2D(Collision2D collision)
