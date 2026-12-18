@@ -27569,6 +27569,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1767483884349951909, guid: f4f6aa65bc670724782700be9957acf3, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 1306402310, guid: 1241a20938df35c4486e83b7faf9095b, type: 3}
     - target: {fileID: 4655150860986584649, guid: f4f6aa65bc670724782700be9957acf3, type: 3}
       propertyPath: m_Name
       value: button (2)
@@ -30198,6 +30202,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1767483884349951909, guid: f4f6aa65bc670724782700be9957acf3, type: 3}
+      propertyPath: m_Sprite
+      value: 
+      objectReference: {fileID: 1306402310, guid: 1241a20938df35c4486e83b7faf9095b, type: 3}
     - target: {fileID: 4655150860986584649, guid: f4f6aa65bc670724782700be9957acf3, type: 3}
       propertyPath: m_Name
       value: button (3)
