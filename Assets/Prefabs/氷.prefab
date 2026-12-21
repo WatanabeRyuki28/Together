@@ -131,7 +131,7 @@ MonoBehaviour:
   projectileType: 2
   useParabola: 1
   gravityScale: 3
-  upwardForce: 12
+  upwardForce: 6
   collisionLayers:
     serializedVersion: 2
     m_Bits: 5121
