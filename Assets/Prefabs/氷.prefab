@@ -130,8 +130,8 @@ MonoBehaviour:
   lifeTime: 1.5
   projectileType: 2
   useParabola: 1
-  gravityScale: 6
-  upwardForce: 12
+  gravityScale: 3
+  upwardForce: 6
   collisionLayers:
     serializedVersion: 2
     m_Bits: 5121
