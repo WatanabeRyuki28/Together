@@ -60902,6 +60902,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: KUSA (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 5695248812329992589, guid: 6c583d6300802a14b999fd769f275fdd, type: 3}
+      propertyPath: objectId
+      value: 2
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -61001,6 +61005,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 3974107851902208916, guid: 855ff7dc2b4225b4381d46b94303ef83, type: 3}
+      propertyPath: objectId
+      value: 4
+      objectReference: {fileID: 0}
     - target: {fileID: 7453142735077451794, guid: 855ff7dc2b4225b4381d46b94303ef83, type: 3}
       propertyPath: m_LocalPosition.x
       value: 45.9
@@ -62205,6 +62213,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: KUSA (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 5695248812329992589, guid: 6c583d6300802a14b999fd769f275fdd, type: 3}
+      propertyPath: objectId
+      value: 3
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -62261,6 +62273,10 @@ PrefabInstance:
     - target: {fileID: 3784413248075059644, guid: 6c583d6300802a14b999fd769f275fdd, type: 3}
       propertyPath: m_Name
       value: KUSA
+      objectReference: {fileID: 0}
+    - target: {fileID: 5695248812329992589, guid: 6c583d6300802a14b999fd769f275fdd, type: 3}
+      propertyPath: objectId
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
