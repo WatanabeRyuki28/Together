@@ -129,9 +129,8 @@ public class TopViewClient : MonoBehaviour
     // サーバーからロビーの状態（lobby_status）を受け取ったとき
     private void HandleLobbyStatus(NetMessage msg)
     {
-        Debug.Log($"<color=red>★HandleLobbyStatusが呼ばれたよ！ 名前: {msg.name_id}, インデックス: {msg.index}, IsStarted: {msg.IsStarted}</color>");
 
-        // ★★★ ここを追加：ゲーム開始の合図が来たら最優先でシーンを切り替える ★★★
+        // ゲーム開始の合図が来たら最優先でシーンを切り替える 
         if (msg.IsStarted)
         {
             Debug.Log("<color=green>【シーン移行】ゲーム開始シグナルを受信しました。キャラクターセレクトへ移動します</color>");
