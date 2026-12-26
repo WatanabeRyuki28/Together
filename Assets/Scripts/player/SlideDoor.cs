@@ -28,11 +28,8 @@ public class WarpDoor : MonoBehaviour
     //[SerializeField] private AudioClip warpSound;        // ワープした時の音
 
     [Header("同時押し設定")]
-    [Tooltip("ON: 2つのボタン同時押しが必須 / OFF: ボタン1個だけでも開く")]
+    [Tooltip("ON: 2つのボタンを同時に押すことが必須 / OFF: ボタン1個だけでも開く")]
     [SerializeField] private bool requireSimultaneousPress = false;
-
-    [Tooltip("2つのボタンをこの秒数以内に押すと同時押しとみなす（requireSimultaneousPressがONの時のみ使用）")]
-    [SerializeField] private float simultaneousWindow = 1.0f;
 
     [Tooltip("成立後にボタンから離れても開いた状態を維持するか（切り替え式）")]
     [SerializeField] private bool keepOpenAfterSimultaneousPress = true;
@@ -68,8 +65,8 @@ public class WarpDoor : MonoBehaviour
     private AudioSource audioSource;    // 効果音再生用
     private bool isOpen = false;
 
-    // 現在押されているスイッチと、そのスイッチが押された時刻（Time.time）
-    private readonly Dictionary<FloorSwitch, float> activeSwitchPressTimes = new Dictionary<FloorSwitch, float>();
+    // 現在押されているスイッチ集合
+    private readonly HashSet<FloorSwitch> activeSwitches = new HashSet<FloorSwitch>();
 
     // 成立後に「開いたまま維持」されているか
     private bool isLatchedOpen = false;
@@ -132,7 +129,7 @@ public class WarpDoor : MonoBehaviour
 
     /// <summary>
     /// 各FloorSwitchから押下状態の変化を受け取る
-    /// requireSimultaneousPressがOFFなら1個でも成立、ONならsimultaneousWindow以内に2つ押下で成立
+    /// requireSimultaneousPressがOFFなら1個でも成立、ONなら2つ同時に押されている状態で成立
     /// </summary>
     public void SetSwitchActive(FloorSwitch floorSwitch, bool isPressed)
     {
@@ -141,61 +138,26 @@ public class WarpDoor : MonoBehaviour
         // ロック中のスイッチがオフ通知を送ってきた場合は無視する
         if (!isPressed && floorSwitch.IsLockedPressed) return;
 
-        float now = Time.time;
-
         if (isPressed)
         {
             // すでに押されている状態なら重複処理しない
-            if (activeSwitchPressTimes.ContainsKey(floorSwitch)) return;
-
-            activeSwitchPressTimes[floorSwitch] = now;
+            if (!activeSwitches.Add(floorSwitch)) return;
         }
         else
         {
             // 押されていない状態なら削除
-            if (!activeSwitchPressTimes.Remove(floorSwitch)) return;
+            if (!activeSwitches.Remove(floorSwitch)) return;
         }
 
-        bool isConditionMet = false;
-
-        if (!requireSimultaneousPress)
-        {
-            // ボタン1個だけでも開くモード
-            isConditionMet = activeSwitchPressTimes.Count >= 1;
-        }
-        else if (activeSwitchPressTimes.Count >= 2)
-        {
-            // 2個同時押しが必須のモード
-            float latestTime = float.NegativeInfinity;
-            float secondLatestTime = float.NegativeInfinity;
-
-            foreach (float pressTime in activeSwitchPressTimes.Values)
-            {
-                if (pressTime >= latestTime)
-                {
-                    secondLatestTime = latestTime;
-                    latestTime = pressTime;
-                }
-                else if (pressTime > secondLatestTime)
-                {
-                    secondLatestTime = pressTime;
-                }
-            }
-
-            if (secondLatestTime > float.NegativeInfinity)
-            {
-                float timeDiff = latestTime - secondLatestTime;
-                isConditionMet = timeDiff <= simultaneousWindow;
-
-                Debug.Log($"ボタン押下時間差: {timeDiff:F2}秒（許容: {simultaneousWindow:F2}秒 / 成立: {isConditionMet}）");
-            }
-        }
+        bool isConditionMet = requireSimultaneousPress
+            ? activeSwitches.Count >= 2
+            : activeSwitches.Count >= 1;
 
         if (isConditionMet && keepOpenAfterSimultaneousPress)
         {
             isLatchedOpen = true;
 
-            foreach (FloorSwitch sw in new List<FloorSwitch>(activeSwitchPressTimes.Keys))
+            foreach (FloorSwitch sw in new List<FloorSwitch>(activeSwitches))
             {
                 if (sw != null)
                 {
@@ -240,7 +202,7 @@ public class WarpDoor : MonoBehaviour
 
         isLatchedOpen = false;
 
-        foreach (FloorSwitch sw in new List<FloorSwitch>(activeSwitchPressTimes.Keys))
+        foreach (FloorSwitch sw in new List<FloorSwitch>(activeSwitches))
         {
             if (sw != null)
             {
@@ -248,7 +210,7 @@ public class WarpDoor : MonoBehaviour
             }
         }
 
-        activeSwitchPressTimes.Clear();
+        activeSwitches.Clear();
 
         if (isOpen)
         {
