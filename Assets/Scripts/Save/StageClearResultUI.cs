@@ -79,7 +79,6 @@ public class StageClearResultUI : MonoBehaviour
         {
             totalSummaryText.text =
                 $"【総合結果】\n" +
-                $"クリア数: {total.clearedStageCount}\n" +
                 $"累計ベストタイム: {FormatTime(total.totalBestTime)}\n" +
                 $"累計獲得星数: ★{total.totalStars} / {maxPossibleStars}\n" +
                 $"累計死んだ回数: {total.totalDeathCount}回";

@@ -6,29 +6,15 @@ public class SaveManager : MonoBehaviour
 {
     public static SaveManager Instance { get; private set; }
 
-    // 現在のセーブデータ構造のインスタンス
     public SaveData CurrentSaveData { get; private set; } = new SaveData();
 
     private string filePath;
 
-    [SerializeField] private int stageClearCount = 0;
-
-    public int StageClearCount => stageClearCount;
-
     public struct TotalStageStats
     {
-        public int clearedStageCount;
         public int totalStars;
         public float totalBestTime;
         public int totalDeathCount;
-    }
-
-    public void SetStageClearCount(int count)
-    {
-        EnsureListsInitialized();
-        stageClearCount = Mathf.Max(0, count);
-        CurrentSaveData.stageClearCount = stageClearCount;
-        SaveGame();
     }
 
     private void Awake()
@@ -36,7 +22,7 @@ public class SaveManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
-            DontDestroyOnLoad(gameObject); // シーン遷移しても壊さない
+            DontDestroyOnLoad(gameObject);
 
             filePath = Path.Combine(Application.persistentDataPath, "save.json");
             LoadGame();
@@ -47,7 +33,6 @@ public class SaveManager : MonoBehaviour
         }
     }
 
-    // ゲーム状態をJSONファイルに保存
     public void SaveGame()
     {
         EnsureListsInitialized();
@@ -56,7 +41,6 @@ public class SaveManager : MonoBehaviour
         Debug.Log($"ゲームデータを保存しました: {filePath}");
     }
 
-    // JSONファイルからゲーム状態を読み込み
     public void LoadGame()
     {
         if (File.Exists(filePath))
@@ -72,7 +56,6 @@ public class SaveManager : MonoBehaviour
         }
 
         EnsureListsInitialized();
-        stageClearCount = CurrentSaveData.stageClearCount;
     }
 
     private void EnsureListsInitialized()
@@ -87,9 +70,6 @@ public class SaveManager : MonoBehaviour
             CurrentSaveData.stageResults = new List<StageResultData>();
     }
 
-    // -------------------------------------------------------------
-    // ステージ記録の取得・保存・更新（星・クリアタイム・死亡回数）
-    // -------------------------------------------------------------
     public StageResultData GetStageResult(string stageId)
     {
         EnsureListsInitialized();
@@ -126,7 +106,6 @@ public class SaveManager : MonoBehaviour
                 bestDeathCount = safeDeaths
             };
             CurrentSaveData.stageResults.Add(data);
-            CurrentSaveData.stageClearCount++;
             isNewBestTime = true;
             isNewBestStars = true;
         }
@@ -135,7 +114,6 @@ public class SaveManager : MonoBehaviour
             if (!data.isCleared)
             {
                 data.isCleared = true;
-                CurrentSaveData.stageClearCount++;
                 data.bestDeathCount = safeDeaths;
             }
             else if (safeDeaths < data.bestDeathCount)
@@ -156,16 +134,10 @@ public class SaveManager : MonoBehaviour
             }
         }
 
-        // クリア確定分のみ累計死亡回数へ加算（リタイア時は破棄される想定）
         CurrentSaveData.totalDeathCount += safeDeaths;
-        stageClearCount = CurrentSaveData.stageClearCount;
-
         SaveGame();
     }
 
-    /// <summary>
-    /// リタイア時に途中までの死亡数だけを累計に残したい場合の任意メソッド
-    /// </summary>
     public void AddTotalDeaths(int deaths, bool saveImmediately = true)
     {
         if (deaths <= 0) return;
@@ -174,9 +146,6 @@ public class SaveManager : MonoBehaviour
         if (saveImmediately) SaveGame();
     }
 
-    /// <summary>
-    /// クリアシーンの最後に表示する総合結果を集計
-    /// </summary>
     public TotalStageStats GetTotalStats()
     {
         EnsureListsInitialized();
@@ -189,7 +158,6 @@ public class SaveManager : MonoBehaviour
         foreach (StageResultData data in CurrentSaveData.stageResults)
         {
             if (data == null) continue;
-            if (data.isCleared) stats.clearedStageCount++;
             stats.totalStars += Mathf.Clamp(data.bestStars, 0, 3);
             if (data.bestClearTime > 0f) stats.totalBestTime += data.bestClearTime;
         }
@@ -197,14 +165,12 @@ public class SaveManager : MonoBehaviour
         return stats;
     }
 
-    // 特定のアイテムを持っているかチェックする便利な関数
     public bool HasItem(string itemId)
     {
         EnsureListsInitialized();
         return CurrentSaveData.obtainedItemIds.Contains(itemId);
     }
 
-    // アイテムIDをセーブデータに追加する関数
     public void AddItem(string itemId)
     {
         EnsureListsInitialized();
@@ -220,7 +186,6 @@ public class SaveManager : MonoBehaviour
     public void ResetSaveData()
     {
         CurrentSaveData = new SaveData();
-        stageClearCount = 0;
 
         try
         {

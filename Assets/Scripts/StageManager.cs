@@ -13,7 +13,13 @@ public class StageManager : MonoBehaviour
     [Header("ホストの選択枠（カーソル画像や太枠）")]
     [SerializeField] private RectTransform selectionCursor;
 
-    [Header("アイテム表示用の設定")]
+    [Header("SE（効果音）設定")]
+    [SerializeField] private AudioSource seAudioSource;
+    [SerializeField] private AudioClip cursorMoveClip;
+    [SerializeField] private AudioClip submitClip;
+    [SerializeField][Range(0f, 1f)] private float seVolume = 1f;
+
+    [Header("アイテム・星表示用の設定")]
     [SerializeField] private SpriteRenderer[] itemIcons;
 
     [SerializeField] private Sprite obtainedStarSprite;
@@ -39,6 +45,7 @@ public class StageManager : MonoBehaviour
     void Awake()
     {
         controls = new CommunicationUI();
+        EnsureAudioSource();
     }
 
     void OnEnable()
@@ -63,6 +70,9 @@ public class StageManager : MonoBehaviour
 
     void Start()
     {
+        // ステージ選択画面に戻った時点で未確定の計測を破棄
+        StageTimerManager.Instance?.DiscardTimer();
+
         CheckHost();
 
         if (SaveManager.Instance != null)
@@ -70,24 +80,23 @@ public class StageManager : MonoBehaviour
             SaveManager.Instance.LoadGame();
         }
 
-        // ★ 先に解放ステージ数を計算・確定させる
+        // ★ stageResults のクリア済み数から解放ステージ数を計算・確定
         int clearedCount = GetClearedStageCountFromSave();
-        int unlockedFromSave = Mathf.Clamp(clearedCount, 0, stageButtons.Length - 1);
+        int unlockedFromSave = Mathf.Clamp(clearedCount, 0, Mathf.Max(0, stageButtons.Length - 1));
 
         if (debugUnlockAll)
         {
-            maxUnlockedStageIndex = stageButtons.Length - 1; // 全ステージ解放
+            maxUnlockedStageIndex = Mathf.Max(0, stageButtons.Length - 1);
         }
         else
         {
-            // セーブデータとデバッグ用指定の大きい方を採用
-            maxUnlockedStageIndex = Mathf.Max(unlockedFromSave, Mathf.Clamp(debugUnlockedStageIndex, 0, stageButtons.Length - 1));
+            int clampedDebug = Mathf.Clamp(debugUnlockedStageIndex, 0, Mathf.Max(0, stageButtons.Length - 1));
+            maxUnlockedStageIndex = Mathf.Max(unlockedFromSave, clampedDebug);
         }
 
         currentStageIndex = 0; // 初期位置は Stage 1
         isHomeSelected = false;
 
-        // 解放数が決まったあとにUIを更新する
         UpdateCursorPosition();
         UpdateItemIconsDisplay();
 
@@ -105,11 +114,10 @@ public class StageManager : MonoBehaviour
 
         if (isHomeSelected)
         {
-            // 下キーでステージ1（または上段）へ戻る
             if (controls.StageSelect.Down.triggered)
             {
                 isHomeSelected = false;
-                currentStageIndex = 0; // Stage 1へ
+                currentStageIndex = 0;
                 isMoved = true;
             }
         }
@@ -130,26 +138,29 @@ public class StageManager : MonoBehaviour
             // 横移動（左）
             else if (controls.StageSelect.Left.triggered)
             {
-                int nextIndex = currentStageIndex - 1;
-                if (nextIndex < 0) nextIndex = stageButtons.Length - 1;
-
-                while (!IsStageUnlocked(nextIndex) && nextIndex > 0)
+                int nextIndex = currentStageIndex;
+                for (int step = 0; step < stageButtons.Length; step++)
                 {
                     nextIndex--;
-                }
+                    if (nextIndex < 0) nextIndex = stageButtons.Length - 1;
 
-                currentStageIndex = nextIndex;
-                isMoved = true;
+                    if (IsStageUnlocked(nextIndex))
+                    {
+                        currentStageIndex = nextIndex;
+                        isMoved = true;
+                        break;
+                    }
+                }
             }
             // 縦移動（上）
             else if (controls.StageSelect.Up.triggered)
             {
-                if (currentStageIndex < 5) // 上段（Stage 1〜5）にいる時
+                if (currentStageIndex < 5)
                 {
                     isHomeSelected = true;
                     isMoved = true;
                 }
-                else // 下段（Stage 6〜10）にいる時
+                else
                 {
                     int nextIndex = currentStageIndex - 5;
                     if (IsStageUnlocked(nextIndex))
@@ -176,8 +187,8 @@ public class StageManager : MonoBehaviour
 
         if (isMoved)
         {
+            PlaySound(cursorMoveClip);
             UpdateCursorPosition();
-            // ホーム選択中の場合は stage_index を -1 として送る
             int sendIndex = isHomeSelected ? -1 : currentStageIndex;
             SendStageSelectNotification(sendIndex, false);
         }
@@ -188,30 +199,55 @@ public class StageManager : MonoBehaviour
         }
     }
 
+    private void EnsureAudioSource()
+    {
+        if (seAudioSource == null)
+        {
+            seAudioSource = GetComponent<AudioSource>();
+            if (seAudioSource == null)
+            {
+                seAudioSource = gameObject.AddComponent<AudioSource>();
+            }
+        }
+
+        seAudioSource.playOnAwake = false;
+    }
+
+    private void PlaySound(AudioClip clip)
+    {
+        if (clip == null) return;
+        EnsureAudioSource();
+        seAudioSource.PlayOneShot(clip, seVolume);
+    }
+
     private bool IsStageUnlocked(int index)
     {
-        return index <= maxUnlockedStageIndex;
+        return index >= 0 && index <= maxUnlockedStageIndex;
     }
 
     private int GetClearedStageCountFromSave()
     {
-        if (SaveManager.Instance != null)
+        var save = SaveManager.Instance?.CurrentSaveData;
+        if (save == null || save.stageResults == null) return 0;
+
+        int count = 0;
+        foreach (var r in save.stageResults)
         {
-            return SaveManager.Instance.StageClearCount;
+            if (r != null && r.isCleared) count++;
         }
-        return 0;
+        return count;
     }
 
     public static void ClearStage(int clearedStageIndex)
     {
         if (SaveManager.Instance == null) return;
 
-        int nextClearCount = clearedStageIndex + 1;
-
-        if (SaveManager.Instance.StageClearCount < nextClearCount)
+        string stageId = "Stage" + (clearedStageIndex + 1);
+        var existing = SaveManager.Instance.GetStageResult(stageId);
+        if (existing == null || !existing.isCleared)
         {
-            SaveManager.Instance.SetStageClearCount(nextClearCount);
-            Debug.Log($"ステージ {clearedStageIndex + 1} をクリア！ 解放数を {nextClearCount} に更新しました。");
+            SaveManager.Instance.RecordStageResult(stageId, 0f, 1, 0, out _, out _);
+            Debug.Log($"ステージ {clearedStageIndex + 1} をクリア記録しました。");
         }
     }
 
@@ -261,12 +297,17 @@ public class StageManager : MonoBehaviour
                 starRenderer.enabled = true;
 
                 string targetItemId = ItemIdPrefix + i;
+                string stageId = "Stage" + (i + 1);
+                var result = SaveManager.Instance?.GetStageResult(stageId);
+
+                bool hasItem = SaveManager.Instance != null && SaveManager.Instance.HasItem(targetItemId);
+                bool hasStars = result != null && result.bestStars > 0;
 
                 if (!isUnlocked)
                 {
                     if (missingStarSprite != null) starRenderer.sprite = missingStarSprite;
                 }
-                else if (SaveManager.Instance != null && SaveManager.Instance.HasItem(targetItemId))
+                else if (hasItem || hasStars)
                 {
                     if (obtainedStarSprite != null) starRenderer.sprite = obtainedStarSprite;
                 }
@@ -296,6 +337,7 @@ public class StageManager : MonoBehaviour
 
         if (isHomeSelected)
         {
+            PlaySound(submitClip);
             Debug.Log("【ホスト】ホームへもどるを選択しました。");
             SendStageSelectNotification(currentStageIndex, true);
             LoadHomeScene();
@@ -304,6 +346,7 @@ public class StageManager : MonoBehaviour
         {
             if (!IsStageUnlocked(currentStageIndex)) return;
 
+            PlaySound(submitClip);
             Debug.Log($"【ホスト】ステージ {currentStageIndex + 1} で決定しました。");
             SendStageSelectNotification(currentStageIndex, true);
             LoadTargetScene(currentStageIndex);
@@ -322,13 +365,10 @@ public class StageManager : MonoBehaviour
     {
         if (stageData == null) return;
 
-        // 自分が送信したメッセージでなければ処理する
         if (stageData.type == "stage_select" && stageData.name_id != NetworkManager.Instance.myPlayerId)
         {
-            // ★ stage_ready ではなく is_ready をログに出すように確認用修正
             Debug.Log($"<color=cyan>【受信】ステージ同期データ受取: index={stageData.stage_index}, is_ready={stageData.is_ready}</color>");
 
-            // ★ ここを stage_ready から is_ready に変更
             if (!stageData.is_ready)
             {
                 if (stageData.stage_index == -1)
@@ -344,7 +384,6 @@ public class StageManager : MonoBehaviour
             }
             else
             {
-                // ホストが「決定」したときのシーン移行
                 Debug.Log($"<color=magenta>【受信】ホストがステージ決定！ index={stageData.stage_index} に移行します</color>");
 
                 if (stageData.stage_index == -1)
@@ -363,6 +402,7 @@ public class StageManager : MonoBehaviour
     private void LoadHomeScene()
     {
         if (controls != null) controls.StageSelect.Disable();
+        StageTimerManager.Instance?.DiscardTimer();
         NetworkManager.Instance.DeleteData();
         SceneManager.LoadScene("SecondScene");
     }
@@ -371,8 +411,9 @@ public class StageManager : MonoBehaviour
     {
         if (controls != null) controls.StageSelect.Disable();
 
-        string sceneName = "Stage" + (stageIndex + 1);
-        SceneManager.LoadScene(sceneName);
+        string stageId = "Stage" + (stageIndex + 1);
+        StageTimerManager.Instance?.StartStage(stageId);
+        SceneManager.LoadScene(stageId);
     }
 
     private bool IsHost() => NetworkManager.Instance != null && NetworkManager.Instance.myPlayerIndex == 0;
