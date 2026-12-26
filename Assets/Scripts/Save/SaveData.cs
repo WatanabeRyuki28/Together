@@ -1,11 +1,20 @@
-using System.Collections.Generic;
+ï»¿using System.Collections.Generic;
+
+[System.Serializable]
+public class StageResultData
+{
+    public string stageId;
+    public bool isCleared = false;
+    public float bestClearTime = 0f; // ãƒ™ã‚¹ãƒˆã‚¯ãƒªã‚¢ã‚¿ã‚¤ãƒ ï¼ˆç§’ï¼‰
+    public int bestStars = 0;        // ãƒ™ã‚¹ãƒˆæ˜Ÿæ•°ï¼ˆ0ã€œ3ï¼‰
+    public int bestDeathCount = 0;   // æœ€å°æ­»äº¡å›æ•°ï¼ˆä»»æ„ï¼šè¡¨ç¤ºã—ãŸã„å ´åˆï¼‰
+}
 
 [System.Serializable]
 public class SaveData
 {
-    // æ“¾‚µ‚½ƒAƒCƒeƒ€‚ÌIDi—á: "Stage1_ItemA" ‚È‚Çj‚ğ•Û‘¶‚·‚éƒŠƒXƒg
     public List<string> obtainedItemIds = new List<string>();
-
-    // ƒXƒe[ƒWƒNƒŠƒAƒJƒEƒ“ƒg
     public int stageClearCount = 0;
+    public int totalDeathCount = 0; // ç´¯è¨ˆæ­»äº¡å›æ•°ï¼ˆç·åˆçµæœç”¨ï¼‰
+    public List<StageResultData> stageResults = new List<StageResultData>();
 }
